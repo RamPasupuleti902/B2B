@@ -4390,5 +4390,16 @@ document.addEventListener('submit',e=>{if(e.target.id!=='pd-form')return;e.preve
 injectProfile();
 }
 </script>
+<style id="full-width-calm-background">/* Full-width layout and a calm, plain background */
+html:root body,html:root:not(#_) body{background:#0b1622!important;background-image:none!important}
+html:root:not(#_){background:#0b1622!important}
+#bg,#bg::before,#bg::after{display:none!important;background:none!important}
+html.has-sidebar main .wrap,html.has-sidebar .top .wrap,html.has-sidebar main>.wrap{max-width:none!important;width:100%!important}
+html.has-sidebar main.gut,html.has-sidebar main{padding-left:clamp(16px,2.4vw,40px)!important;padding-right:clamp(16px,2.4vw,40px)!important}
+html.has-sidebar .dashboard-page{max-width:none!important}
+.dash-promo-glass{display:flex!important;flex-direction:column}
+.dash-promo-glass .news-rotator{flex:1 1 auto}
+.panel,.svc,.dash-kpi,.dash-news-panel,.dash-promo-glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+</style>
 </body></html>
 

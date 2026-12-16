@@ -1317,7 +1317,7 @@ html{overflow-x:hidden}body{overflow-x:hidden}
 @media(max-width:520px){.plans{grid-template-columns:1fr;gap:12px}.pc-top{padding:12px!important}.pc-body{padding:12px!important}.pc-big{font-size:29px}.pc-l{font-size:15px}.pcw{max-width:100%}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>
+<script>function profileName(){if(!S.user)return 'Account';try{const w=JSON.parse(localStorage.getItem('lp_w_'+S.user)||'null'),p=w&&w.profile;if(p){const n=p.display||[p.first,p.last].filter(Boolean).join(' ');if(n)return n}}catch(e){}return S.user}</script><script>
 /* ---------- config ---------- */
 const DEMO_MODE = true;          // shows the current 2FA code on screen so the flow can be tried without an authenticator app. Set false before going live.
 const ISSUER = 'Gighub unified connectivity platform';
@@ -1866,7 +1866,7 @@ function renderHeader() {
     </nav>
   </aside><button type="button" class="mobile-nav-backdrop" data-act="nav-close" aria-label="Close navigation" ${S.navOpen ? '' : 'hidden'}></button><button type="button" class="mobile-menu-toggle" data-act="nav-toggle" aria-expanded="${!!S.navOpen}" aria-label="Open navigation"><span></span><span></span><span></span></button>
   <header class="top gut"><div class="in wrap">
-    <span class="grow"></span><div class="top-actions"><button class="btn btn-icon cartbtn" data-act="cart-open" aria-label="Open cart, ${n} items"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON.bag.slice(ICON.bag.indexOf('>') + 1, -6)}</svg>${n ? `<span class="count">${n}</span>` : ''}</button><div class="profile-area"><button type="button" class="profile-trigger" data-act="profile-menu" aria-expanded="${!!S.profileMenu}" aria-label="Open profile menu"><span class="profile-avatar">${W().profilePhoto?`<img src="${esc(W().profilePhoto)}" alt="">`:`<b>${esc(String(S.user||'U').trim().slice(0,1).toUpperCase())}</b>`}</span><span class="profile-name">${esc(S.user||'Account')}</span><span class="profile-chevron">⌄</span></button>${S.profileMenu?`<div class="profile-dropdown"><div class="profile-dropdown-head"><span class="profile-avatar large">${W().profilePhoto?`<img src="${esc(W().profilePhoto)}" alt="">`:`<b>${esc(String(S.user||'U').trim().slice(0,1).toUpperCase())}</b>`}</span><div><b>${esc(S.user||'Account')}</b><small>GigHub account</small></div></div><label class="profile-menu-item profile-upload" for="profile-picture-input"><span>▧</span>Upload profile picture</label><input id="profile-picture-input" type="file" accept="image/png,image/jpeg,image/webp" hidden><button class="profile-menu-item" data-act="acct" data-id="profile"><span>♙</span>Profile &amp; orders</button></div>`:''}</div></div></div></header>${dockHtml()}`;
+    <span class="grow"></span><div class="top-actions"><button class="btn btn-icon cartbtn" data-act="cart-open" aria-label="Open cart, ${n} items"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON.bag.slice(ICON.bag.indexOf('>') + 1, -6)}</svg>${n ? `<span class="count">${n}</span>` : ''}</button><div class="profile-area"><button type="button" class="profile-trigger" data-act="profile-menu" aria-expanded="${!!S.profileMenu}" aria-label="Open profile menu"><span class="profile-avatar">${W().profilePhoto?`<img src="${esc(W().profilePhoto)}" alt="">`:`<b>${esc(String(profileName()||'U').trim().slice(0,1).toUpperCase())}</b>`}</span><span class="profile-name">${esc(profileName())}</span><span class="profile-chevron">⌄</span></button>${S.profileMenu?`<div class="profile-dropdown"><div class="profile-dropdown-head"><span class="profile-avatar large">${W().profilePhoto?`<img src="${esc(W().profilePhoto)}" alt="">`:`<b>${esc(String(profileName()||'U').trim().slice(0,1).toUpperCase())}</b>`}</span><div><b>${esc(profileName())}</b><small>GigHub account</small></div></div><label class="profile-menu-item profile-upload" for="profile-picture-input"><span>▧</span>Upload profile picture</label><input id="profile-picture-input" type="file" accept="image/png,image/jpeg,image/webp" hidden><button class="profile-menu-item" data-act="acct" data-id="profile"><span>♙</span>Profile &amp; orders</button></div>`:''}</div></div></div></header>${dockHtml()}`;
 }
 
 
@@ -4314,6 +4314,14 @@ html.pf-open,html.pf-open body{overflow:hidden}
 .pf-note{font-size:12px}
 @media(max-width:480px){.pf-card{padding:22px 16px 18px}.pf-row{grid-template-columns:1fr 1.6fr}}
 #pf-form label>.input{flex:1 1 100%;margin-top:2px}
+.pd-panel h2{margin:0 0 4px}.pd-sub{margin:0 0 14px;color:var(--ink-2);font-size:14px}
+.pd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.pd-grid label{display:grid;gap:6px;font-size:13px;font-weight:700}
+.pd-grid .input{min-height:44px;font-size:16px;width:100%;box-sizing:border-box}
+#pd-form .bad{border-color:#ff7188!important}
+.pd-err{margin:8px 0 0;min-height:1em;color:#ff7188;font-size:13px}
+.pd-actions .btn{min-height:44px;padding:0 20px}
+#pd-form .btn-primary{background:linear-gradient(115deg,#32d6ce,#51aef1 58%,#a279ed)!important;color:#041b25!important;border:0!important}
 </style>
 <script id="partner-form-and-checkout-fix">{
 /* Plan details popup: close it when Checkout is pressed so the checkout page is visible. */
@@ -4356,6 +4364,30 @@ document.addEventListener('submit',e=>{if(e.target.id!=='pf-form')return;e.preve
  const d=Object.fromEntries(new FormData(f));d.t=Date.now();d.ref='GP-'+Math.random().toString(36).slice(2,8).toUpperCase();
  try{const k='gh_partner_applications',l=JSON.parse(localStorage.getItem(k)||'[]');l.unshift(d);localStorage.setItem(k,JSON.stringify(l.slice(0,50)))}catch(x){}
  document.getElementById('pf-body').innerHTML=`<div class="pf-done"><span>✓</span><h2 id="pf-title">Thank you, ${esc(d.contact)}</h2><p>We've received the partner request for <b>${esc(d.company)}</b> (${esc(d.type)}). Our team will contact you at <b>${esc(d.email)}</b> soon.</p><p class="pf-ref">Reference ${esc(d.ref)}</p><p class="pf-note">Demo: this page has no server, so the request is saved in this browser only.</p><button type="button" class="btn btn-primary" data-pf="close">Back to sign in</button></div>`});
+}
+</script>
+<script id="profile-details">{
+/* Profile details: first name, last name, email and profile name, saved with the account (demo storage). */
+const PF=()=>{const w=W();w.profile=Object.assign({first:'',last:'',email:'',display:''},w.profile||{});return w};
+function profHtml(){const w=PF(),p=w.profile;
+ return `<section class="panel pd-panel" id="pd-panel"><h2>Your details</h2><p class="pd-sub">Signed in as <b>${esc(S.user)}</b>. Your profile name shows in the top bar.</p>
+ <form id="pd-form" novalidate><div class="pd-grid">
+ <label>First name<input class="input" name="first" autocomplete="given-name" value="${esc(p.first)}"></label>
+ <label>Last name<input class="input" name="last" autocomplete="family-name" value="${esc(p.last)}"></label>
+ <label>Email<input class="input" name="email" type="email" autocomplete="email" value="${esc(p.email)}" placeholder="you@company.com"></label>
+ <label>Profile name<input class="input" name="display" autocomplete="nickname" value="${esc(p.display)}" placeholder="${esc(S.user)}"></label></div>
+ <p class="pd-err" id="pd-err" role="alert"></p><div class="pd-actions"><button type="submit" class="btn btn-primary">Save details</button></div></form></section>`}
+function injectProfile(){if(!S.user||S.view!=='account'||S.atab!=='profile')return;const acc=document.querySelector('#main .acc');if(!acc||document.getElementById('pd-panel'))return;acc.insertAdjacentHTML('afterbegin',profHtml())}
+new MutationObserver(injectProfile).observe(document.getElementById('main'),{childList:true,subtree:true});
+document.addEventListener('submit',e=>{if(e.target.id!=='pd-form')return;e.preventDefault();const f=e.target,err=document.getElementById('pd-err'),v=n=>f[n].value.trim();
+ f.querySelectorAll('.bad').forEach(x=>x.classList.remove('bad'));err.textContent='';
+ if(v('email')&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))){f.email.classList.add('bad');err.textContent='Enter a valid email address.';f.email.focus();return}
+ const w=PF(),old=w.profile.email;w.profile={first:v('first'),last:v('last'),email:v('email'),display:v('display')};
+ /* use the profile email for low balance alerts when none is set there */
+ if(w.lowBal&&(!w.lowBal.email||w.lowBal.email===old)){w.lowBal.email=v('email');w.lowBalMailed=false}else if(!w.lowBal&&v('email'))w.lowBal={on:true,threshold:20,email:v('email')};
+ WS(w);renderHeader();toast('Profile details saved.');
+ const lb=document.getElementById('lb-email');if(lb&&!lb.value)lb.value=v('email');});
+injectProfile();
 }
 </script>
 </body></html>

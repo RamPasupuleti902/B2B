@@ -5195,6 +5195,7 @@ const hasVoice=p=>!!p&&(p.voice===true||(p.phys&&p.tier==='Premium'));
 const voiceText=p=>{if(!hasVoice(p))return 'Data only';if(p.min)return `${p.min} min + ${p.sms} SMS`;return String(p.sub||'').split(' · ')[0]||'Calls and SMS'};
 const planCode=p=>{let h=2166136261;const s=String(p.id||'');for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return String(2500000+((h>>>0)%7500000))};
 window.ghPlanCode=planCode;
+const tick=b=>`<span class="rn-ic ${b?'yes':'no'}" role="img" aria-label="${b?'Renewal available':'No renewal'}" title="${b?'Renewal available':'No renewal'}">${b?yes:no}</span>`;window.ghTick=b=>tick(b);
 function rows(code){const sim=S.kind==='sim',tier=S.tier==='standard'?'Standard':'Premium',t=S.pkType||'all',q=(S.countryPackQuery||'').trim().toLowerCase();
  const all=packageCatalog().filter(p=>p.svc==='esim'&&p.code===code&&!!p.phys===sim&&(p.tier||'Premium')===tier&&(S.filter==='short'?p.days<=15:S.filter==='month'?p.days>=30:true));
  const typed=all.filter(p=>t==='all'||(t==='voice'?hasVoice(p):!hasVoice(p)));
@@ -5205,20 +5206,20 @@ const yes='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><c
 const no='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="rgba(148,163,184,.25)"/><path d="m8.5 8.5 7 7m0-7-7 7" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round"/></svg>';
 const info='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3.6-7.2L21 4l-.8 3.6A8.9 8.9 0 0 1 21 12z"/><path d="M12 11v5M12 8h.01" stroke-linecap="round"/></svg>';
 renderCountryPackages=function(code){const d=[...DESTS,...REGIONS].find(x=>x.code===code)||{name:code},sim=S.kind==='sim',t=S.pkType||'all';
- const {list,nData,nVoice,all}=rows(code),size=8,pages=Math.max(1,Math.ceil(list.length/size));S.countryPackPage=Math.max(0,Math.min(Number(S.countryPackPage)||0,pages-1));const shown=list.slice(S.countryPackPage*size,(S.countryPackPage+1)*size);
+ const {list,nData,nVoice,all}=rows(code),size=Math.max(1,list.length),pages=Math.max(1,Math.ceil(list.length/size));S.countryPackPage=Math.max(0,Math.min(Number(S.countryPackPage)||0,pages-1));const shown=list.slice(S.countryPackPage*size,(S.countryPackPage+1)*size);
  const seg=[['all','All plans',all.length],['data','Data only',nData],['voice','Data + Voice',nVoice]].map(([k,l,n])=>`<button type="button" class="${t===k?'on':''}" data-pk="type" data-id="${k}" ${n||k==='all'?'':'disabled'}>${l}<span>${n}</span></button>`).join('');
  const cart=p=>S.cart[p.id]?`<span class="stepper"><button data-act="dec" data-id="${esc(p.id)}">−</button><span>${S.cart[p.id].qty}</span><button data-act="inc" data-id="${esc(p.id)}">+</button></span>`:`<button class="btn package-add" data-act="add" data-id="${esc(p.id)}">Add to cart</button>`;
  $('#plans').innerHTML=`<section class="country-packages pk-v2"><div class="pk-head"><div class="pk-title"><span class="pk-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg></span><div><b>Packages</b><small>${esc(d.name)} ${sim?'Physical SIM':'eSIM'} · ${S.tier==='standard'?'Standard':'Premium'}</small></div></div>
  <button type="button" class="btn pk-export" data-pk="export" data-id="${esc(code)}" ${list.length?'':'disabled'}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Export</button></div>
  <div class="pk-tools"><div class="pk-seg" role="group" aria-label="Plan type">${seg}</div><label class="pk-search"><span aria-hidden="true">⌕</span><input class="input" id="country-package-search" type="search" placeholder="Search data, voice, plan code or operator" value="${esc(S.countryPackQuery||'')}" aria-label="Search these plans"></label><span class="pk-count">${list.length} plan${list.length===1?'':'s'}</span></div>
- <div class="packages-table-wrap"><table class="packages-table pk-table"><thead><tr><th>Country / Region</th><th>Data</th><th>Validity</th><th>Voice</th><th>Plan Code</th><th>Price</th><th>Renewal</th><th>Top up</th><th>Operator</th><th>Add to Cart</th><th>Details</th></tr></thead><tbody>${shown.map(p=>`<tr><td><span class="package-country">${flag(code)}<b>${esc(d.name)}</b></span></td><td><button type="button" class="package-name-button" data-act="plan-modal" data-id="${esc(p.id)}"><b>${esc(p.big||p.title)}</b></button><small>${hasVoice(p)?'Data + Voice':'Data only'}</small></td><td>${esc(p.days?dayWord(p.days):'Plan term')}</td><td><span class="pk-voice" title="${esc(voiceText(p))}">${hasVoice(p)?yes:no}${hasVoice(p)?`<button type="button" class="pk-vinfo" data-act="plan-modal" data-id="${esc(p.id)}" aria-label="Voice details: ${esc(voiceText(p))}">${info}</button>`:''}</span>${hasVoice(p)?`<small>${esc(voiceText(p))}</small>`:''}</td><td class="mono pk-code">${planCode(p)}</td><td class="package-price">${fmt(p.price)}<small>${esc(p.per||'one-time')}</small></td><td>${tfCell(planSupportsRenewal(p))}</td><td>${tfCell(planTopup(p))}</td><td>${esc(p.net||'Local partner network')}</td><td>${cart(p)}</td><td><button class="btn btn-primary package-details" data-act="plan-modal" data-id="${esc(p.id)}">View details</button></td></tr>`).join('')||'<tr><td colspan="11" class="packages-empty">No plans match. Try a different search or plan type.</td></tr>'}</tbody></table></div>
- <div class="country-plan-tiles">${shown.map(p=>countryPlanTile(p,d,sim).replace('<article class="country-plan-tile">',`<article class="country-plan-tile"><div class="pk-tile-meta"><span class="pk-badge ${hasVoice(p)?'v':''}">${hasVoice(p)?'Data + Voice · '+esc(voiceText(p)):'Data only'}</span><span class="mono">Code ${planCode(p)}</span></div>`)).join('')}</div>
+ <div class="packages-table-wrap"><table class="packages-table pk-table"><thead><tr><th>Country / Region</th><th>Data</th><th>Validity</th><th>Voice</th><th>Plan Code</th><th>Price</th><th>Renewal</th><th>Operator</th><th>Add to Cart</th><th>Details</th></tr></thead><tbody>${shown.map(p=>`<tr class="pk-row" data-row-plan="${esc(p.id)}" tabindex="0" aria-label="${esc((p.big||'')+' '+(hasVoice(p)?'Data + Voice':'Data only')+', '+fmt(p.price)+'. Open plan details')}"><td><span class="package-country">${flag(code)}<b>${esc(d.name)}</b></span></td><td><button type="button" class="package-name-button" data-act="plan-modal" data-id="${esc(p.id)}"><b>${esc(p.big||p.title)}</b></button><small>${hasVoice(p)?'Data + Voice':'Data only'}</small></td><td>${esc(p.days?dayWord(p.days):'Plan term')}</td><td><span class="pk-voice" title="${esc(voiceText(p))}">${hasVoice(p)?yes:no}${hasVoice(p)?`<button type="button" class="pk-vinfo" data-act="plan-modal" data-id="${esc(p.id)}" aria-label="Voice details: ${esc(voiceText(p))}">${info}</button>`:''}</span>${hasVoice(p)?`<small>${esc(voiceText(p))}</small>`:''}</td><td class="mono pk-code">${planCode(p)}</td><td class="package-price">${fmt(p.price)}<small>${esc(p.per||'one-time')}</small></td><td>${tick(planSupportsRenewal(p))}</td><td>${esc(p.net||'Local partner network')}</td><td>${cart(p)}</td><td><button class="btn btn-primary package-details" data-act="plan-modal" data-id="${esc(p.id)}">View details</button></td></tr>`).join('')||'<tr><td colspan="10" class="packages-empty">No plans match. Try a different search or plan type.</td></tr>'}</tbody></table></div>
+ <div class="country-plan-tiles">${shown.map(p=>countryPlanTile(p,d,sim).replace(/<div><small>TOP UP<\/small><b>[\s\S]*?<\/b><\/div>/,'').replace(/(<small>RENEWAL<\/small><b>)[\s\S]*?(<\/b>)/,(m,a,b)=>a+tick(planSupportsRenewal(p))+b).replace('<article class="country-plan-tile">',`<article class="country-plan-tile pk-row" data-row-plan="${esc(p.id)}"><div class="pk-tile-meta"><span class="pk-badge ${hasVoice(p)?'v':''}">${hasVoice(p)?'Data + Voice · '+esc(voiceText(p)):'Data only'}</span><span class="mono">Code ${planCode(p)}</span></div>`)).join('')}</div>
  <footer class="packages-pagination"><button class="btn" data-act="country-pack-page" data-id="-1" ${S.countryPackPage===0?'disabled':''}>Previous</button><span>Page ${S.countryPackPage+1} of ${pages}</span><button class="btn" data-act="country-pack-page" data-id="1" ${S.countryPackPage>=pages-1?'disabled':''}>Next</button></footer></section>`;
  const input=document.getElementById('country-package-search');if(input)input.addEventListener('input',()=>{const pos=input.selectionStart;S.countryPackQuery=input.value;S.countryPackPage=0;renderCountryPackages(code);const n=document.getElementById('country-package-search');if(n){n.focus();n.setSelectionRange(pos,pos)}})};
 const csvq=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function exportCsv(code){const d=[...DESTS,...REGIONS].find(x=>x.code===code)||{name:code},sim=S.kind==='sim',{list}=rows(code);if(!list.length){toast('No plans to export.');return}
- const head=['Country/Region','Product','Tier','Plan type','Data','Validity (days)','Voice','Voice allowance','Plan code','Price (USD)','Renewal','Top up','Operator','Plan name'];
- const body=list.map(p=>[d.name,sim?'Physical SIM':'eSIM',p.tier||'Premium',hasVoice(p)?'Data + Voice':'Data only',p.big||'',p.days||'',hasVoice(p)?'Yes':'No',hasVoice(p)?voiceText(p):'',planCode(p),Number(p.price).toFixed(2),planSupportsRenewal(p)?'True':'False',planTopup(p)?'True':'False',p.net||'',p.title||'']);
+ const head=['Country/Region','Product','Tier','Plan type','Data','Validity (days)','Voice','Voice allowance','Plan code','Price (USD)','Renewal','Operator','Plan name'];
+ const body=list.map(p=>[d.name,sim?'Physical SIM':'eSIM',p.tier||'Premium',hasVoice(p)?'Data + Voice':'Data only',p.big||'',p.days||'',hasVoice(p)?'Yes':'No',hasVoice(p)?voiceText(p):'',planCode(p),Number(p.price).toFixed(2),planSupportsRenewal(p)?'Yes':'No',p.net||'',p.title||'']);
  const text='\ufeff'+[head,...body].map(r=>r.map(csvq).join(',')).join('\r\n');
  const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
  const name=`gighub-${slug(d.name)}-${sim?'sim':'esim'}-${S.tier==='standard'?'standard':'premium'}-${S.pkType&&S.pkType!=='all'?(S.pkType==='voice'?'data-voice':'data-only'):'all'}${S.countryPackQuery?'-search':''}-catalogue.csv`;
@@ -5612,15 +5613,15 @@ function lca(els){if(!els.length)return null;let a=els[0].parentElement;while(a&
 function rows(all){const q=VT.q.trim().toLowerCase();let l=all.filter(p=>(VT.ren==='all'||(VT.ren==='renew'?planSupportsRenewal(p):!planSupportsRenewal(p)))&&(!q||[p.title,p.label,p.big,p.sub,p.pill,p.badge,code(p),(p.feats||[]).join(' ')].join(' ').toLowerCase().includes(q)));
  const s=VT.sort;l=[...l].sort((a,b)=>s==='price-desc'?b.price-a.price:s==='name'?String(a.big||a.title).localeCompare(String(b.big||b.title),undefined,{numeric:true}):s==='orig'?0:a.price-b.price);return l}
 const cart=(p,cls)=>S.cart[p.id]?`<span class="stepper"><button data-act="dec" data-id="${esc(p.id)}">−</button><span>${S.cart[p.id].qty}</span><button data-act="inc" data-id="${esc(p.id)}">+</button></span>`:`<button class="btn ${cls||'package-add'}" data-act="add" data-id="${esc(p.id)}">Add to cart</button>`;
-function view(all){const mode=matchMedia('(max-width:760px)').matches?'tiles':VT.view;const l=rows(all),size=mode==='tiles'?12:10,pages=Math.max(1,Math.ceil(l.length/size));VT.page=Math.max(0,Math.min(VT.page,pages-1));const shown=l.slice(VT.page*size,(VT.page+1)*size);
+function view(all){const mode=matchMedia('(max-width:760px)').matches?'tiles':VT.view;const l=rows(all),size=Math.max(1,l.length),pages=Math.max(1,Math.ceil(l.length/size));VT.page=Math.max(0,Math.min(VT.page,pages-1));const shown=l.slice(VT.page*size,(VT.page+1)*size);
  const nR=all.filter(planSupportsRenewal).length;
  const tools=`<div class="vt-head"><div class="pk-title"><span class="pk-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg></span><div><b>Packages</b><small>${esc(svcName())} · ${all.length} plan${all.length===1?'':'s'}</small></div></div>
  <div class="vt-right"><div class="vt-viewsw" role="group" aria-label="Layout"><button type="button" class="${VT.view==='table'?'on':''}" data-vt="view" data-id="table" aria-pressed="${VT.view==='table'}">☰ Table</button><button type="button" class="${VT.view==='tiles'?'on':''}" data-vt="view" data-id="tiles" aria-pressed="${VT.view==='tiles'}">▦ Tiles</button></div><button type="button" class="btn pk-export" data-vt="export" ${l.length?'':'disabled'}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Export</button></div></div>
  <div class="pk-tools"><div class="pk-seg" role="group" aria-label="Renewal"><button type="button" class="${VT.ren==='all'?'on':''}" data-vt="ren" data-id="all">All<span>${all.length}</span></button><button type="button" class="${VT.ren==='renew'?'on':''}" data-vt="ren" data-id="renew" ${nR?'':'disabled'}>Renewal<span>${nR}</span></button><button type="button" class="${VT.ren==='topup'?'on':''}" data-vt="ren" data-id="topup" ${all.length-nR?'':'disabled'}>No renewal<span>${all.length-nR}</span></button></div>
  <label class="pk-search"><span aria-hidden="true">⌕</span><input class="input" id="vt-q" type="search" placeholder="Search plan, allowance, feature or code" value="${esc(VT.q)}" aria-label="Search plans"></label>
  <select class="input vt-sort" id="vt-sort" aria-label="Sort"><option value="price-asc"${VT.sort==='price-asc'?' selected':''}>Price: low to high</option><option value="price-desc"${VT.sort==='price-desc'?' selected':''}>Price: high to low</option><option value="name"${VT.sort==='name'?' selected':''}>Plan name</option><option value="orig"${VT.sort==='orig'?' selected':''}>Recommended</option></select><span class="pk-count">${l.length} shown</span></div>`;
- const table=`<div class="packages-table-wrap"><table class="packages-table pk-table vt-table"><thead><tr><th>Plan</th><th>Allowance</th><th>Includes</th><th>Term</th><th>Plan Code</th><th>Price</th><th>Renewal</th><th>Top up</th><th>Add to Cart</th><th>Details</th></tr></thead><tbody>${shown.map(p=>`<tr><td><button type="button" class="package-name-button" data-act="plan-modal" data-id="${esc(p.id)}"><b>${esc(p.label||p.pill||p.title)}</b></button>${p.badge?`<small class="vt-badge">${esc(p.badge)}</small>`:''}</td><td><b>${esc(p.big||'')}</b></td><td class="vt-inc">${esc(p.sub||'')}</td><td>${esc(term(p))}</td><td class="mono pk-code">${esc(code(p))}</td><td class="package-price">${fmt(p.price)}<small>${esc(p.per||'one-time')}</small></td><td>${tfCell(planSupportsRenewal(p))}</td><td>${tfCell(planTopup(p))}</td><td>${cart(p)}</td><td><button class="btn btn-primary package-details" data-act="plan-modal" data-id="${esc(p.id)}">View details</button></td></tr>`).join('')||'<tr><td colspan="10" class="packages-empty">No plans match. Try a different search or filter.</td></tr>'}</tbody></table></div>`;
- const tiles=shown.length?`<div class="vt-tiles">${shown.map(p=>`<article class="vt-tile${p.pop||p.badge?' pop':''}"><header><span class="vt-label">${esc(p.label||p.pill||'Plan')}</span>${p.badge?`<span class="vt-badge">${esc(p.badge)}</span>`:''}</header><b class="vt-big">${esc(p.big||p.title)}</b><span class="vt-sub">${esc(p.sub||'')}</span><div class="vt-price"><b>${fmt(p.price)}</b><small>${esc(p.per||'one-time')}</small></div><div class="vt-meta"><span>Renewal ${tfCell(planSupportsRenewal(p))}</span><span class="mono">Code ${esc(code(p))}</span></div><div class="vt-act"><button class="btn" data-act="plan-modal" data-id="${esc(p.id)}">Details</button>${cart(p,'btn-primary')}</div></article>`).join('')}</div>`:'<p class="packages-empty vt-empty">No plans match. Try a different search or filter.</p>';
+ const table=`<div class="packages-table-wrap"><table class="packages-table pk-table vt-table"><thead><tr><th>Plan</th><th>Allowance</th><th>Includes</th><th>Term</th><th>Plan Code</th><th>Price</th><th>Renewal</th><th>Add to Cart</th><th>Details</th></tr></thead><tbody>${shown.map(p=>`<tr class="pk-row" data-row-plan="${esc(p.id)}" tabindex="0"><td><button type="button" class="package-name-button" data-act="plan-modal" data-id="${esc(p.id)}"><b>${esc(p.label||p.pill||p.title)}</b></button>${p.badge?`<small class="vt-badge">${esc(p.badge)}</small>`:''}</td><td><b>${esc(p.big||'')}</b></td><td class="vt-inc">${esc(p.sub||'')}</td><td>${esc(term(p))}</td><td class="mono pk-code">${esc(code(p))}</td><td class="package-price">${fmt(p.price)}<small>${esc(p.per||'one-time')}</small></td><td>${window.ghTick?ghTick(planSupportsRenewal(p)):tfCell(planSupportsRenewal(p))}</td><td>${cart(p)}</td><td><button class="btn btn-primary package-details" data-act="plan-modal" data-id="${esc(p.id)}">View details</button></td></tr>`).join('')||'<tr><td colspan="9" class="packages-empty">No plans match. Try a different search or filter.</td></tr>'}</tbody></table></div>`;
+ const tiles=shown.length?`<div class="vt-tiles">${shown.map(p=>`<article class="vt-tile pk-row${p.pop||p.badge?' pop':''}" data-row-plan="${esc(p.id)}"><header><span class="vt-label">${esc(p.label||p.pill||'Plan')}</span>${p.badge?`<span class="vt-badge">${esc(p.badge)}</span>`:''}</header><b class="vt-big">${esc(p.big||p.title)}</b><span class="vt-sub">${esc(p.sub||'')}</span><div class="vt-price"><b>${fmt(p.price)}</b><small>${esc(p.per||'one-time')}</small></div><div class="vt-meta"><span class="vt-rn">Renewal ${window.ghTick?ghTick(planSupportsRenewal(p)):tfCell(planSupportsRenewal(p))}</span><span class="mono">Code ${esc(code(p))}</span></div><div class="vt-act"><button class="btn" data-act="plan-modal" data-id="${esc(p.id)}">Details</button>${cart(p,'btn-primary')}</div></article>`).join('')}</div>`:'<p class="packages-empty vt-empty">No plans match. Try a different search or filter.</p>';
  return `<section class="country-packages pk-v2 vt-wrap">${tools}${mode==='tiles'?tiles:table}${pages>1?`<footer class="packages-pagination"><button class="btn" data-vt="page" data-id="-1" ${VT.page===0?'disabled':''}>Previous</button><span>Page ${VT.page+1} of ${pages}</span><button class="btn" data-vt="page" data-id="1" ${VT.page>=pages-1?'disabled':''}>Next</button></footer>`:''}</section>`}
 let current=[];
 function enhance(){const sms=S.view==='smsCountry';const pl=sms?(document.getElementById('plans')||document.querySelector('#main .wrap')):document.getElementById('plans');if(!pl||!(S.view==='service'||sms)||(!sms&&SKIP.includes(S.service)))return;if(sms)S.service='sms';const key=sms?'sms:'+S.smsCountry:S.service;
@@ -5634,9 +5635,9 @@ function enhance(){const sms=S.view==='smsCountry';const pl=sms?(document.getEle
 const oP=renderPlans;renderPlans=function(){const r=oP.apply(this,arguments);try{enhance()}catch(e){console.warn(e)}return r};
 const oM=renderMain;renderMain=function(){const r=oM.apply(this,arguments);try{enhance()}catch(e){}return r};
 function exportCsv(){const l=rows(current);if(!l.length)return toast('No plans to export.');
- const head=['Service','Plan','Allowance','Includes','Term','Plan code','Price (USD)','Billing','Renewal','Top up','Features','Plan name'];
+ const head=['Service','Plan','Allowance','Includes','Term','Plan code','Price (USD)','Billing','Renewal','Features','Plan name'];
  const q=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- const text='\ufeff'+[head,...l.map(p=>[svcName(),p.label||p.pill||'',p.big||'',p.sub||'',term(p),code(p),Number(p.price).toFixed(2),p.per||'',planSupportsRenewal(p)?'True':'False',planTopup(p)?'True':'False',(p.feats||[]).join('; '),p.title||''])].map(r=>r.map(q).join(',')).join('\r\n');
+ const text='\ufeff'+[head,...l.map(p=>[svcName(),p.label||p.pill||'',p.big||'',p.sub||'',term(p),code(p),Number(p.price).toFixed(2),p.per||'',planSupportsRenewal(p)?'Yes':'No',(p.feats||[]).join('; '),p.title||''])].map(r=>r.map(q).join(',')).join('\r\n');
  const name=`gighub-${svcName().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}-catalogue.csv`;
  if(DL){DL.save({filename:name,data:text}).then(()=>toast(`Catalogue saved: ${l.length} plans.`)).catch(()=>toast('Download was cancelled.'));return}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast(`Catalogue download started: ${l.length} plans.`)}catch(e){toast('Could not download the catalogue here.')}}
@@ -5939,7 +5940,7 @@ function tray(){let t=document.getElementById('cmp-tray');const l=CMP();if(!l.le
  if(!t){document.body.insertAdjacentHTML('beforeend','<div id="cmp-tray" role="region" aria-label="Plans to compare"></div>');t=document.getElementById('cmp-tray')}t.innerHTML=html}
 function openCompare(){const ps=CMP().map(plan).filter(Boolean);if(ps.length<2)return;const min=Math.min(...ps.map(p=>p.price));
  const voice=p=>p.voice||(p.phys&&p.tier==='Premium')?(p.min?`${p.min} min + ${p.sms} SMS`:'Yes'):'No';
- const rows=[['Price',p=>`<b class="${p.price===min?'cmp-best':''}">${fmt(p.price)}</b><small>${esc(p.per||'one-time')}</small>${p.price===min?'<span class="cmp-tag">Lowest</span>':''}`],['Country / service',p=>esc(planCountry(p)||((SERVICES.find(s=>s.id===(p.svc||''))||{}).name)||'—')],['Data / allowance',p=>esc(p.big||'—')],['Validity / term',p=>esc(p.days?dayWord(p.days):(p.per||'—'))],['Includes',p=>esc(p.sub||'—')],['Voice',p=>esc(voice(p))],['Operator',p=>esc(p.net||'—')],['Renewal',p=>tfCell(planSupportsRenewal(p))],['Top up',p=>tfCell(planTopup(p))],['Plan code',p=>`<span class="mono">${esc(window.ghPlanCode?ghPlanCode(p):p.id)}</span>`],['Features',p=>(p.feats||[]).length?`<ul>${p.feats.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:'—']];
+ const rows=[['Price',p=>`<b class="${p.price===min?'cmp-best':''}">${fmt(p.price)}</b><small>${esc(p.per||'one-time')}</small>${p.price===min?'<span class="cmp-tag">Lowest</span>':''}`],['Country / service',p=>esc(planCountry(p)||((SERVICES.find(s=>s.id===(p.svc||''))||{}).name)||'—')],['Data / allowance',p=>esc(p.big||'—')],['Validity / term',p=>esc(p.days?dayWord(p.days):(p.per||'—'))],['Includes',p=>esc(p.sub||'—')],['Voice',p=>esc(voice(p))],['Operator',p=>esc(p.net||'—')],['Renewal',p=>window.ghTick?ghTick(planSupportsRenewal(p)):tfCell(planSupportsRenewal(p))],['Plan code',p=>`<span class="mono">${esc(window.ghPlanCode?ghPlanCode(p):p.id)}</span>`],['Features',p=>(p.feats||[]).length?`<ul>${p.feats.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:'—']];
  modal('cmp-modal',`<header class="x-head"><div><small>COMPARE PLANS</small><h2>${ps.length} plans side by side</h2></div><button class="x-close" data-x-close aria-label="Close">✕</button></header><div class="cmp-wrap"><table class="cmp-table"><thead><tr><th></th>${ps.map(p=>`<th><b>${esc(p.title||p.big)}</b><button class="nc-link" data-cmp-rm="${esc(p.id)}">Remove</button></th>`).join('')}</tr></thead><tbody>${rows.map(([n,f])=>`<tr><th scope="row">${n}</th>${ps.map(p=>`<td>${f(p)}</td>`).join('')}</tr>`).join('')}<tr><th></th>${ps.map(p=>`<td><button class="btn btn-primary" data-act="add" data-id="${esc(p.id)}">Add to cart</button></td>`).join('')}</tr></tbody></table></div>`,'x-xl')}
 function servicesExtras(){const ch=document.querySelector('#main .sv-chips');if(!ch||document.querySelector('#main .fav-sec'))return;const rec=LS.get('gh_recent_'+U(),[]).map(c=>[...DESTS,...REGIONS].find(d=>d.code===c)).filter(Boolean),fv=favs().map(plan).filter(Boolean);
  ch.insertAdjacentHTML('afterend',`<div class="fav-sec">${rec.length?`<div class="fav-row"><h3>Recently viewed countries</h3><div class="rc-chips">${rec.map(d=>`<button class="rc-chip" data-act="dest" data-id="${esc(d.code)}">${flag(d.code)}<span>${esc(d.name)}</span></button>`).join('')}<button class="nc-link" data-rc-clear>Clear</button></div></div>`:''}
@@ -6029,6 +6030,291 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pr-co
 const oH=renderHeader;renderHeader=function(){const r=oH.apply(this,arguments);try{searchBtn();if(!S.user){S.cmp=[];tray()}}catch(e){}return r};
 let pend=0;const m=document.getElementById('main');if(m)new MutationObserver(()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;try{tray();decorateEsims();decoratePlans();servicesExtras();invoicesPanel()}catch(e){console.warn(e)}})}).observe(m,{childList:true,subtree:true});
 try{searchBtn()}catch(e){}
+})();
+</script>
+<style id="esim-country-style">/* eSIM only for now: hide eSIM / physical SIM selector */
+.kindsel:has(select[data-sel="kind"]){display:none!important}
+/* Renewal tick / cancel icons */
+.rn-ic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;vertical-align:middle}
+.rn-ic svg{width:22px;height:22px}
+.rn-ic.no circle{fill:rgba(239,68,68,.14)!important}.rn-ic.no path{stroke:#ef4444!important}
+.rn-ic.yes circle{fill:#16a34a}
+/* Whole row opens details */
+tr.pk-row,.pk-row[data-row-plan]{cursor:pointer}
+tr.pk-row>td{transition:background .15s}
+tr.pk-row:hover>td{background:rgba(56,189,248,.07)}
+tr.pk-row:focus-visible{outline:2px solid #38bdf8;outline-offset:-2px}
+.country-plan-tile.pk-row:hover,.vt-tile.pk-row:hover{border-color:rgba(56,189,248,.55)!important}
+/* Supported countries panel */
+.ec-cov{display:flex;flex-direction:column;min-height:0;border:1px solid rgba(148,180,210,.22);border-radius:16px;background:rgba(9,22,36,.86);color:#e6eef5;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.ec-cov header{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.ec-cov header b{font-size:12px;letter-spacing:.08em}
+.ec-cov-ic{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:rgba(56,189,248,.16);color:#38bdf8}
+.ec-cov-ic svg,.ec-cov-chip svg,.ec-sb-cov svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+.ec-cov-n{margin-left:auto;min-width:26px;padding:2px 8px;border-radius:999px;background:#38bdf8;color:#04202e;font-weight:800;font-size:12px;text-align:center}
+.ec-cov-search{display:flex;align-items:center;gap:8px;padding:0 10px;height:38px;border:1px solid rgba(148,180,210,.25);border-radius:11px;background:rgba(255,255,255,.04);margin-bottom:8px}
+.ec-cov-search svg{width:16px;height:16px;fill:none;stroke:#8aa3b8;stroke-width:2;flex:none}
+.ec-cov-search input{flex:1;min-width:0;border:0!important;outline:0;background:transparent!important;color:inherit;font:inherit;font-size:13px;box-shadow:none!important;padding:0!important}
+.ec-cov-list{list-style:none;margin:0;padding:0 4px 0 0;overflow:auto;min-height:0;flex:1}
+.ec-cov-list li{display:flex;align-items:center;gap:11px;padding:8px 6px;border-bottom:1px solid rgba(148,180,210,.1)}
+.ec-cov-list li:last-child{border-bottom:0}
+.ec-cov-list li>span:last-child{display:flex;flex-direction:column;min-width:0}
+.ec-cov-list b{font-size:13px;font-weight:700}.ec-cov-list small{font-size:11.5px;color:#8fa6ba}
+.ec-cov-empty{color:#8fa6ba;font-size:13px;justify-content:center}
+.ec-flag,.ec-sb-flag{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.25);background:#1f3347}
+.ec-flag svg,.ec-sb-flag svg{height:100%;width:auto;min-width:100%;flex:none;display:block}
+.ec-fcode{font-size:9px;color:#cfe3f1}
+/* In the region banner (desktop) */
+.country-hero-banner.ec-has-cov .ec-cov-banner{position:absolute;z-index:3;top:16px;right:16px;bottom:16px;width:330px;backdrop-filter:blur(10px)}
+.country-hero-banner.ec-has-cov{min-height:300px}
+.ec-cov-chip{display:none;align-items:center;gap:7px;margin-top:12px;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+@media(max-width:1099px){.country-hero-banner.ec-has-cov .ec-cov-banner{display:none}.country-hero-banner.ec-has-cov{min-height:0}.ec-cov-chip{display:inline-flex}}
+/* Frozen country bar */
+#ec-sticky{position:fixed;z-index:45;display:flex;align-items:center;gap:12px;padding:9px 14px;border:1px solid rgba(126,205,219,.22);border-radius:0 0 16px 16px;background:rgba(9,24,38,.94);backdrop-filter:blur(14px);box-shadow:0 12px 28px rgba(0,0,0,.3);color:#eef5f8;transform:translateY(-12px);opacity:0;visibility:hidden;transition:transform .2s,opacity .2s,visibility .2s}
+#ec-sticky.on{transform:none;opacity:1;visibility:visible}
+#ec-sticky .ec-sb-flag{width:36px;height:36px}
+.ec-sb-back{width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:transparent;color:inherit;font-size:22px;line-height:1;cursor:pointer}
+.ec-sb-t{display:flex;flex-direction:column;min-width:0;flex:1}.ec-sb-t b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ec-sb-t small{font-size:12px;color:#9fb4c4}
+.ec-sb-cov{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:10px;border:1px solid rgba(56,189,248,.4);background:rgba(56,189,248,.1);color:#7dd3fc;font-weight:700;cursor:pointer}
+.ec-sb-tier{display:inline-flex;padding:3px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.ec-sb-tier button{height:30px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#b9c9d6;font-weight:700;cursor:pointer}
+.ec-sb-tier button[aria-pressed="true"]{background:#2dd4bf;color:#042a26}
+@media(max-width:760px){#ec-sticky{border-radius:0 0 14px 14px;padding:8px 10px;gap:8px}.ec-sb-t b{font-size:14px}.ec-sb-cov span{display:none}.ec-sb-tier button{padding:0 9px;font-size:12px}#ec-sticky .ec-sb-flag{width:30px;height:30px}}
+@media(max-width:420px){.ec-sb-t small{display:none}}
+/* Modal shell */
+html.ec-lock{overflow:hidden}
+.ec-ov{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:18px;background:rgba(2,8,15,.66);backdrop-filter:blur(3px);animation:ecf .15s}
+@keyframes ecf{from{opacity:0}}
+.ec-dlg{width:min(980px,100%);max-height:calc(100vh - 36px);display:flex;flex-direction:column;border-radius:20px;background:#0d1b29;color:#e8f0f5;border:1px solid rgba(148,180,210,.2);box-shadow:0 30px 80px rgba(0,0,0,.5);overflow:hidden;outline:0}
+.ec-dlg-sm{width:min(440px,100%);height:min(620px,calc(100vh - 36px))}
+.ec-dlg-sm .ec-cov{flex:1;border:0;border-radius:0;box-shadow:none;background:transparent}
+.ec-cov-mh{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0}
+.ec-x{flex:none;width:36px;height:36px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:inherit;font-size:22px;line-height:1;cursor:pointer}
+.ec-x:hover{background:rgba(255,255,255,.12)}
+/* Plan details */
+.ec-pd-head{display:flex;align-items:flex-start;gap:14px;padding:20px 22px 16px;background:linear-gradient(115deg,#0f2b40,#16304a 60%,#2a2747);border-bottom:1px solid rgba(148,180,210,.15)}
+.ec-pd-flag{flex:none;width:54px;height:54px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 8px 20px rgba(0,0,0,.35);background:#1f3347}
+.ec-pd-flag svg{height:100%;width:auto;min-width:100%}
+.ec-pd-svc{font-weight:800;font-size:18px;color:#7dd3fc}
+.ec-pd-ttl{flex:1;min-width:0}
+.ec-pd-eye{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.ec-pd-eye>span{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#c7d6e2}
+.ec-pd-eye .ec-tier{background:rgba(45,212,191,.16);color:#5eead4}
+.ec-pd-eye .ec-tier.premium{background:linear-gradient(135deg,#FBE7A1,#E7B922);color:#3a2800}
+.ec-pd-eye .ec-tier.standard{background:linear-gradient(135deg,#F4F6F9,#9AA6B4);color:#1f2933}
+.ec-pd-eye .ec-badge{background:#f59e0b;color:#2b1800}
+.ec-pd-ttl h2{margin:0;font-size:clamp(22px,3vw,30px);letter-spacing:-.02em;line-height:1.15}
+.ec-pd-ttl h2 em{font-style:normal;color:#9fb4c4;font-weight:600;font-size:.7em}
+.ec-pd-ttl p{margin:4px 0 0;color:#9fb4c4;font-size:13.5px}
+.ec-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:rgba(148,180,210,.14);border-bottom:1px solid rgba(148,180,210,.14)}
+.ec-stat{background:#0f2133;padding:12px 16px;min-width:0}
+.ec-stat small{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8aa3b8}
+.ec-stat b{display:block;font-size:18px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ec-stat span{font-size:12px;color:#8aa3b8}
+.ec-pd-body{flex:1;min-height:0;overflow:auto;padding:18px 22px;display:grid;gap:18px}
+.ec-pd-body.has-side{grid-template-columns:minmax(0,1fr) 320px;align-items:start}
+.ec-pd-body aside{position:sticky;top:0}
+.ec-pd-body aside .ec-cov{max-height:440px}
+.ec-cov-one{max-height:none!important}
+.ec-sec+.ec-sec{margin-top:18px}
+.ec-sec h3{margin:0 0 9px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#7dd3fc}
+.ec-feats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ec-feats li{display:flex;align-items:flex-start;gap:8px;padding:9px 11px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid rgba(148,180,210,.12);font-size:13.5px}
+.ec-feats svg{flex:none;width:18px;height:18px;fill:none;stroke:#22c55e;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+.ec-dl{margin:0;border:1px solid rgba(148,180,210,.14);border-radius:13px;overflow:hidden}
+.ec-dl div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;padding:10px 14px;font-size:13.5px}
+.ec-dl div:nth-child(odd){background:rgba(255,255,255,.03)}
+.ec-dl dt{color:#8aa3b8;font-weight:600}.ec-dl dd{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.ec-gen{font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.06);color:#64748b;text-decoration:line-through}
+.ec-gen.on{background:rgba(34,197,94,.16);color:#4ade80;text-decoration:none}
+.ec-rn{display:flex;align-items:center;gap:8px}
+.ec-steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ec-steps li{counter-increment:s;padding:12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(148,180,210,.12);display:flex;flex-direction:column;gap:3px;font-size:13px}
+.ec-steps li:before{content:counter(s);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#2dd4bf;color:#042a26;font-weight:800;font-size:12px;margin-bottom:4px}
+.ec-steps span{color:#9fb4c4;font-size:12.5px}
+.ec-pd-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;border-top:1px solid rgba(148,180,210,.15);background:#0b1824;flex-wrap:wrap}
+.ec-pd-price b{font-size:24px}.ec-pd-price small{display:block;color:#8aa3b8;font-size:12px}
+.ec-pd-act{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:860px){.ec-pd-body.has-side{grid-template-columns:1fr}.ec-pd-body aside{position:static}.ec-steps{grid-template-columns:1fr}}
+@media(max-width:600px){.ec-ov{padding:0;place-items:end stretch}.ec-dlg{max-height:94vh;border-radius:18px 18px 0 0}.ec-dlg-sm{height:88vh}.ec-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ec-feats{grid-template-columns:1fr}.ec-dl div{grid-template-columns:110px minmax(0,1fr);padding:9px 12px}.ec-pd-head{padding:16px}.ec-pd-body{padding:14px 16px}.ec-pd-foot{padding:12px 16px}.ec-pd-act{width:100%}.ec-pd-act .btn{flex:1}}
+/* Light theme */
+:root.gh-light:not(#_) .ec-dlg{background:#fff;color:#0f2433;border-color:rgba(10,40,60,.12)}
+:root.gh-light:not(#_) .ec-stat{background:#f6f9fb}
+:root.gh-light:not(#_) .ec-stats{background:rgba(10,40,60,.08)}
+:root.gh-light:not(#_) .ec-pd-foot{background:#f6f9fb}
+:root.gh-light:not(#_) .ec-cov:not(.ec-cov-banner){background:#fff;color:#0f2433;border-color:rgba(10,40,60,.12)}
+:root.gh-light:not(#_) .ec-dl dt,:root.gh-light:not(#_) .ec-cov:not(.ec-cov-banner) small,:root.gh-light:not(#_) .ec-steps span,:root.gh-light:not(#_) .ec-stat small{color:#5b7184}
+:root.gh-light:not(#_) .ec-feats li,:root.gh-light:not(#_) .ec-steps li{background:#f6f9fb}
+:root.gh-light:not(#_) .ec-sec h3{color:#0e7490}
+.ec-pd-act .btn-primary,.ec-pd-act .btn-primary:hover,.ec-pd-act .btn-primary:focus{background:linear-gradient(135deg,#2dd4bf,#38bdf8)!important;color:#04202e!important;border:0!important;opacity:1!important;font-weight:800}
+.ec-cov .ec-cov-search input,.ec-cov .ec-cov-search input:focus{-webkit-appearance:none;appearance:none;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;height:auto!important;min-height:0!important;margin:0!important;border-radius:0!important}
+.ec-cov .ec-cov-search:focus-within{border-color:#38bdf8}
+@media(max-width:760px){.ec-sb-t small,.ec-sb-t .ec-sb-x{display:none}}
+/* Frozen bar for the whole plan list: second row with plan type + search */
+#ec-sticky{flex-wrap:wrap}
+.ec-sb-row2{flex:1 0 100%;display:flex;align-items:center;gap:10px;padding-top:8px;margin-top:2px;border-top:1px solid rgba(255,255,255,.08)}
+.ec-sb-seg{display:inline-flex;gap:4px;padding:3px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);flex:none}
+.ec-sb-seg button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border:0;border-radius:8px;background:transparent;color:#b9c9d6;font-weight:700;font-size:13px;cursor:pointer}
+.ec-sb-seg button.on{background:linear-gradient(135deg,#2dd4bf,#38bdf8);color:#04202e}
+.ec-sb-seg button span{font-size:11px;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.12)}
+.ec-sb-seg button:disabled{opacity:.4;cursor:default}
+.ec-sb-q{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:36px;padding:0 11px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04)}
+.ec-sb-q:focus-within{border-color:#38bdf8}
+.ec-sb-q svg{width:15px;height:15px;fill:none;stroke:#8aa3b8;stroke-width:2;flex:none}
+.ec-sb-q input{flex:1;min-width:0;-webkit-appearance:none;appearance:none;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:inherit;font:inherit;font-size:13px;padding:0!important;height:auto!important;min-height:0!important}
+.ec-sb-n{flex:none;font-size:12px;font-weight:700;color:#9fb4c4}
+@media(max-width:760px){.ec-sb-row2{flex-wrap:wrap;gap:6px}.ec-sb-seg{flex:1 1 100%}.ec-sb-seg button{flex:1;justify-content:center;padding:0 6px;font-size:12px}.ec-sb-q{height:34px}.ec-sb-n{display:none}}
+/* Table column headings stay pinned under the bar on wide screens */
+@media(min-width:1100px){#main .country-packages .packages-table-wrap{overflow:visible!important}#main .country-packages .packages-table thead th{position:sticky;top:var(--ec-bar,64px);z-index:5;background:#10273a!important;box-shadow:0 1px 0 rgba(255,255,255,.08)}}
+:root.gh-light:not(#_) #main .country-packages .packages-table thead th{background:#eef4f7!important}
+html.ec-country body{overflow-x:clip!important;overflow-y:visible!important}
+@media(min-width:1100px){#main .country-packages .packages-table thead{position:static!important}}
+.ec-sb-row2{display:none}#ec-sticky.r2 .ec-sb-row2{display:flex}
+#ec-sticky .ec-sb-q input#ec-sb-q,#ec-sticky .ec-sb-q input#ec-sb-q:focus,.ec-cov .ec-cov-search input[data-cov-q]{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important}
+.ec-sb-seg button{white-space:nowrap}
+@media(max-width:420px){.ec-sb-seg button{gap:4px;font-size:11.5px;padding:0 4px}.ec-sb-seg button span{padding:1px 5px}}
+/* Whole header block pinned (banner, type/tier bar, Packages head, plan filters) */
+.ec-pin-pk .pk-head{margin-top:14px}
+.ec-pin>.sim-controls-inline{margin:0!important;padding:12px!important;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.ec-pinbox>#plans{margin-top:0}
+.ec-pin>.country-hero-banner{margin-top:0}
+@media(min-width:761px) and (min-height:640px){
+ .ec-pin{position:sticky;top:64px;z-index:20;margin:0 -12px;padding:10px 12px 12px;background:#0b1723;box-shadow:0 14px 22px -14px rgba(0,0,0,.6)}
+ :root.gh-light:not(#_) .ec-pin{background:var(--bg,#f3f5f4)}
+ #ec-sticky{display:none!important}
+ .ec-pin-pk .pk-tools{margin-bottom:0!important}
+ #main .country-packages .packages-table thead th{top:var(--ec-bar,64px)!important}
+}
+.ec-pin-pk.country-packages{margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;min-height:0!important}
+/* All plans on one page */
+.packages-pagination{display:none!important}
+/* Fit the plans table without sideways scrolling */
+#main .country-packages .packages-table{min-width:0!important}
+@media(max-width:1499px){#main .country-packages .pk-table th:first-child,#main .country-packages .pk-table td:first-child{display:none}#main .country-packages .packages-table td,#main .country-packages .packages-table th{padding-left:10px!important;padding-right:10px!important}}
+/* Light theme pinned bar */
+:root.gh-light:not(#_) #ec-sticky{background:rgba(255,255,255,.97);color:#0f2433;border-color:rgba(10,40,60,.12);box-shadow:0 10px 24px rgba(10,40,60,.12)}
+:root.gh-light:not(#_) #ec-sticky .ec-sb-t small,:root.gh-light:not(#_) #ec-sticky .ec-sb-n{color:#5b7184}
+:root.gh-light:not(#_) #ec-sticky .ec-sb-back,:root.gh-light:not(#_) #ec-sticky .ec-sb-q,:root.gh-light:not(#_) #ec-sticky .ec-sb-seg,:root.gh-light:not(#_) #ec-sticky .ec-sb-tier{border-color:rgba(10,40,60,.14);background:#f3f6f8}
+:root.gh-light:not(#_) #ec-sticky .ec-sb-seg button:not(.on),:root.gh-light:not(#_) #ec-sticky .ec-sb-tier button:not([aria-pressed="true"]){color:#3b5366}
+:root.gh-light:not(#_) #ec-sticky .ec-sb-row2{border-top-color:rgba(10,40,60,.08)}
+:root.gh-light:not(#_) #ec-sticky .ec-sb-seg button span{background:rgba(10,40,60,.08)}
+:root.gh-light:not(#_) #main .country-packages .packages-table thead th{background:#eef3f6!important;color:#3b5366!important;opacity:1!important}
+</style>
+<script id="esim-country">/* eSIM country page: eSIM only, frozen banner, whole-row details, new plan details popup, supported countries for regions */
+(function(){
+const $q=(s,r=document)=>r.querySelector(s);
+/* ---------- 1. eSIM only (physical SIM hidden for now) ---------- */
+const _rm=renderMain;
+renderMain=function(){if(S.kind==='sim')S.kind='esim';return _rm.apply(this,arguments)};
+if(S.kind==='sim')S.kind='esim';
+
+/* ---------- 2. Supported countries data and round flags ---------- */
+const FS={AT:{h:['#ED2939','#fff','#ED2939']},BE:{v:['#000','#FDDA24','#EF3340']},BG:{h:['#fff','#00966E','#D62612']},HR:{h:['#FF0000','#fff','#171796']},CY:{p:'#fff',d:'#D57800'},CZ:{h:['#fff','#D7141A'],t:'#11457E'},DK:{n:['#C8102E','#fff']},EE:{h:['#0072CE','#000','#fff']},FI:{n:['#fff','#002F6C']},FR:{v:['#002395','#fff','#ED2939']},GR:{h:['#0D5EAF','#fff','#0D5EAF','#fff','#0D5EAF','#fff','#0D5EAF','#fff','#0D5EAF'],c:'#0D5EAF'},HU:{h:['#CE2939','#fff','#477050']},IS:{n:['#02529C','#fff','#DC1E35']},IE:{v:['#169B62','#fff','#FF883E']},IT:{v:['#009246','#fff','#CE2B37']},LV:{h:['#9E3039','#9E3039','#fff','#9E3039','#9E3039']},LI:{h:['#002B7F','#CE1126']},LT:{h:['#FDB913','#006A44','#C1272D']},LU:{h:['#ED2939','#fff','#00A1DE']},MT:{v:['#fff','#CF142B']},NL:{h:['#AE1C28','#fff','#21468B']},NO:{n:['#BA0C2F','#fff','#00205B']},PL:{h:['#fff','#DC143C']},PT:{v:['#006600','#FF0000','#FF0000']},RO:{v:['#002B7F','#FCD116','#CE1126']},SK:{h:['#fff','#0B4EA2','#EE1C25']},SI:{h:['#fff','#005DA4','#ED1C24']},ES:{h:['#AA151B','#F1BF00','#F1BF00','#AA151B']},SE:{n:['#006AA7','#FECC00']},CH:{s:['#D52B1E','#fff']},UA:{h:['#0057B7','#FFD700']},RS:{h:['#C6363C','#0C4076','#fff']},AL:{p:'#E41E20',d:'#000'},ME:{p:'#C40308',d:'#D3AE3B'},MK:{p:'#D20000',d:'#FFE600'},BA:{p:'#002395',t:'#FECB00'},
+MY:{h:['#CC0001','#fff','#CC0001','#fff','#CC0001','#fff','#CC0001'],c:'#010066'},HK:{p:'#DE2910',d:'#fff'},VN:{p:'#DA251D',d:'#FFFF00'},PH:{h:['#0038A8','#CE1126'],t:'#fff'},KR:{p:'#fff',d:'#CD2E3A'},TW:{p:'#FE0000',c:'#000095'},NZ:{p:'#012169',c:'#C8102E'},LK:{v:['#00534E','#FF7300','#8D153A','#8D153A']},KH:{h:['#032EA1','#E00025','#E00025','#032EA1'],d:'#fff'},MO:{p:'#00785E',d:'#fff'},PK:{v:['#fff','#01411C','#01411C','#01411C'],d:'#fff'},BD:{p:'#006A4E',d:'#F42A41'},LA:{h:['#CE1126','#002868','#002868','#CE1126'],d:'#fff'},CN:{p:'#EE1C25',c:'#FFDE00'}};
+function fsvg(code){
+ if(typeof FLAGS!=='undefined'&&FLAGS[code])return flag(code);
+ const f=FS[code];if(!f)return `<b class="ec-fcode">${esc(code)}</b>`;
+ let g='';
+ if(f.h)g=f.h.map((c,i,a)=>`<rect x="0" y="${(20/a.length*i).toFixed(2)}" width="30" height="${(20/a.length+.1).toFixed(2)}" fill="${c}"/>`).join('');
+ else if(f.v)g=f.v.map((c,i,a)=>`<rect y="0" x="${(30/a.length*i).toFixed(2)}" height="20" width="${(30/a.length+.1).toFixed(2)}" fill="${c}"/>`).join('');
+ else if(f.n)g=`<rect width="30" height="20" fill="${f.n[0]}"/><rect x="8" width="5" height="20" fill="${f.n[1]}"/><rect y="7.5" width="30" height="5" fill="${f.n[1]}"/>`+(f.n[2]?`<rect x="9.5" width="2" height="20" fill="${f.n[2]}"/><rect y="9" width="30" height="2" fill="${f.n[2]}"/>`:'');
+ else if(f.s)g=`<rect width="30" height="20" fill="${f.s[0]}"/><rect x="13" y="4" width="4" height="12" fill="${f.s[1]}"/><rect x="9" y="8" width="12" height="4" fill="${f.s[1]}"/>`;
+ else g=`<rect width="30" height="20" fill="${f.p}"/>`;
+ if(f.c)g+=`<rect width="13" height="11" fill="${f.c}"/>`;
+ if(f.t)g+=`<path d="M0 0 13 10 0 20z" fill="${f.t}"/>`;
+ if(f.d)g+=`<circle cx="15" cy="10" r="3.6" fill="${f.d}"/>`;
+ return `<svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`;
+}
+const COV={
+EU:[['AT','Austria','A1'],['BE','Belgium','Proximus'],['BG','Bulgaria','A1'],['HR','Croatia','Hrvatski Telekom'],['CY','Cyprus','Cyta'],['CZ','Czechia','T-Mobile'],['DK','Denmark','TDC'],['EE','Estonia','Telia'],['FI','Finland','Elisa'],['FR','France','Orange'],['DE','Germany','Telekom'],['GR','Greece','Cosmote'],['HU','Hungary','Telekom'],['IS','Iceland','Síminn'],['IE','Ireland','Vodafone'],['IT','Italy','TIM'],['LV','Latvia','LMT'],['LI','Liechtenstein','Swisscom'],['LT','Lithuania','Telia'],['LU','Luxembourg','POST'],['MT','Malta','GO'],['NL','Netherlands','KPN'],['NO','Norway','Telenor'],['PL','Poland','Orange'],['PT','Portugal','MEO'],['RO','Romania','Orange'],['SK','Slovakia','Orange'],['SI','Slovenia','Telekom Slovenije'],['ES','Spain','Movistar'],['SE','Sweden','Telia'],['CH','Switzerland','Swisscom'],['GB','United Kingdom','EE'],['UA','Ukraine','Kyivstar'],['RS','Serbia','Yettel'],['AL','Albania','Vodafone'],['ME','Montenegro','One'],['MK','North Macedonia','A1'],['BA','Bosnia and Herzegovina','BH Telecom'],['TR','Türkiye','Turkcell']],
+AP:[['ID','Indonesia','Telkomsel'],['MY','Malaysia','U Mobile'],['SG','Singapore','Simba'],['HK','Hong Kong','CMHK'],['TH','Thailand','AIS'],['VN','Vietnam','Viettel'],['PH','Philippines','Globe'],['JP','Japan','NTT Docomo'],['KR','South Korea','SK Telecom'],['TW','Taiwan','Chunghwa Telecom'],['AU','Australia','Telstra'],['NZ','New Zealand','One NZ'],['IN','India','Jio'],['LK','Sri Lanka','Dialog'],['KH','Cambodia','Smart'],['MO','Macau','CTM'],['PK','Pakistan','Jazz'],['BD','Bangladesh','Grameenphone'],['LA','Laos','Unitel'],['CN','China','China Unicom']]};
+window.ghCoverage=COV;window.ghRoundFlag=fsvg;
+const GLOBE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.8 5.6 3.8 9s-1.2 6.5-3.8 9c-2.6-2.5-3.8-5.6-3.8-9S9.4 5.5 12 3"/></svg>';
+const SRCH='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
+function covList(code,q){q=(q||'').trim().toLowerCase();const l=(COV[code]||[]).filter(([c,n,o])=>!q||(n+' '+o+' '+c).toLowerCase().includes(q));
+ return l.length?l.map(([c,n,o])=>`<li><span class="ec-flag">${fsvg(c)}</span><span><b>${esc(n)}</b><small>${esc(o)}</small></span></li>`).join(''):`<li class="ec-cov-empty">No country matches “${esc(q)}”.</li>`}
+function covPanel(code,cls){const n=(COV[code]||[]).length;return `<section class="ec-cov ${cls||''}" data-cov="${code}" aria-label="Supported countries"><header><span class="ec-cov-ic">${GLOBE}</span><b>SUPPORTED COUNTRIES</b><span class="ec-cov-n">${n}</span></header><label class="ec-cov-search">${SRCH}<input type="search" data-cov-q placeholder="Search for a country or region..." aria-label="Search supported countries"></label><ul class="ec-cov-list">${covList(code,'')}</ul></section>`}
+document.addEventListener('input',e=>{const i=e.target.closest('[data-cov-q]');if(!i)return;const p=i.closest('[data-cov]');p.querySelector('.ec-cov-list').innerHTML=covList(p.dataset.cov,i.value)});
+
+/* ---------- 3. Region banner panel + frozen country bar ---------- */
+let io=null;
+function enhanceCountry(){
+ const bar=$q('#ec-sticky');if(bar)bar.remove();document.documentElement.classList.toggle('ec-country',S.view==='country'&&S.service==='esim');
+ if(S.view!=='country'||S.service!=='esim')return;
+ const ban=$q('#main .country-hero-banner');if(!ban)return;
+ const d=[...DESTS,...REGIONS].find(x=>x.code===S.dest)||{code:S.dest,name:S.dest};
+ const reg=!!COV[d.code];
+ if(reg&&!ban.querySelector('.ec-cov')){ban.classList.add('ec-has-cov');ban.insertAdjacentHTML('beforeend',covPanel(d.code,'ec-cov-banner'));
+  const cp=ban.querySelector('.country-hero-copy');if(cp)cp.insertAdjacentHTML('beforeend',`<button type="button" class="ec-cov-chip" data-ec-cov="${d.code}">${GLOBE}Supported countries (${COV[d.code].length})</button>`)}
+ if(!$q('#main .ec-pinbox')){const ctl=$q('#main .wrap>.sim-controls-inline'),pl=$q('#main .wrap>#plans');if(ctl&&pl){const box=document.createElement('div');box.className='ec-pinbox';const pin=document.createElement('div');pin.className='ec-pin';ban.before(box);pin.append(ban,ctl);pin.insertAdjacentHTML('beforeend','<div class="ec-pin-pk country-packages pk-v2"></div>');box.append(pin,pl)}}
+ movePk();
+ const cur=S.tier==='standard'?'standard':'premium';
+ const sb=document.createElement('div');sb.id='ec-sticky';sb.setAttribute('aria-hidden','true');
+ sb.innerHTML=`<button type="button" class="ec-sb-back" data-act="back-esim" tabindex="-1" aria-label="All eSIM destinations">‹</button><span class="ec-sb-flag">${reg?flag(d.code):fsvg(d.code)}</span><span class="ec-sb-t"><b>${esc(d.name)}<span class="ec-sb-x"> eSIM plans</span></b><small>${reg?COV[d.code].length+' countries · ':''}${cur==='standard'?'Standard':'Premium'} network</small></span>${reg?`<button type="button" class="ec-sb-cov" data-ec-cov="${d.code}" tabindex="-1">${GLOBE}<span>Countries</span></button>`:''}<span class="ec-sb-tier">${['premium','standard'].map(t=>`<button type="button" data-act="tier" data-id="${t}" aria-pressed="${cur===t}" tabindex="-1">${t==='premium'?'Premium':'Standard'}</button>`).join('')}</span>`;
+ sb.insertAdjacentHTML('beforeend',`<div class="ec-sb-row2"><div class="ec-sb-seg pk-seg" role="group" aria-label="Plan type"></div><label class="ec-sb-q">${SRCH}<input type="search" id="ec-sb-q" placeholder="Search these plans" aria-label="Search these plans" tabindex="-1"></label><span class="ec-sb-n"></span></div>`);
+ document.body.appendChild(sb);syncBar();place();onScroll();
+}
+function movePk(){const slot=$q('#main .ec-pin-pk');if(!slot)return;const sec=$q('#plans .country-packages');if(!sec)return;const h=sec.querySelector(':scope>.pk-head'),t=sec.querySelector(':scope>.pk-tools');if(!h&&!t)return;slot.innerHTML='';if(h)slot.append(h);if(t)slot.append(t)}
+function pinMode(){return matchMedia('(min-width:761px) and (min-height:640px)').matches}
+function syncBar(){const sb=$q('#ec-sticky');if(!sb)return;const seg=$q('#main .ec-pin-pk .pk-seg')||$q('#plans .pk-seg');const ss=sb.querySelector('.ec-sb-seg');if(ss)ss.innerHTML=seg?seg.innerHTML:'';const n=$q('#main .pk-count');const sn=sb.querySelector('.ec-sb-n');if(sn)sn.textContent=n?n.textContent:'';const q=sb.querySelector('#ec-sb-q');if(q&&document.activeElement!==q)q.value=S.countryPackQuery||'';const on=sb.classList.contains('on');sb.querySelectorAll('button,input').forEach(b=>b.tabIndex=on?0:-1)}
+function onScroll(){const sb=$q('#ec-sticky');if(!sb)return;const t=$q('#main .country-hero-banner .compact-country-title'),pl=$q('#plans');if(!t||!pl||pinMode()){sb.classList.remove('on');sb.setAttribute('aria-hidden','true');const pin=$q('#main .ec-pin');document.documentElement.style.setProperty('--ec-bar',((pin&&pinMode())?topH()+pin.offsetHeight:topH())+'px');return}const top=topH(),tb=t.getBoundingClientRect().bottom,pb=pl.getBoundingClientRect().bottom;const seg=$q('#main .ec-pin-pk .pk-seg')||$q('#plans .pk-seg'),r2=(!!seg&&seg.getBoundingClientRect().top<top+70)||sb.contains(document.activeElement)&&document.activeElement.id==='ec-sb-q';sb.classList.toggle('r2',r2);const on=tb<top+8&&pb>top+sb.offsetHeight+40;if(on!==sb.classList.contains('on')){sb.classList.toggle('on',on);sb.setAttribute('aria-hidden',String(!on));syncBar()}const pin=$q('#main .ec-pin');document.documentElement.style.setProperty('--ec-bar',(pinMode()&&pin?top+pin.offsetHeight:on?top+sb.offsetHeight:top)+'px')}
+let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;onScroll()})},{passive:true});
+document.addEventListener('input',e=>{if(e.target.id!=='ec-sb-q')return;S.countryPackQuery=e.target.value;S.countryPackPage=0;renderCountryPackages(S.dest)});
+const _rcp=renderCountryPackages;renderCountryPackages=function(){const sl=$q('#main .ec-pin-pk'),fo=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.ec-pin-pk');if(sl&&$q('#plans'))sl.innerHTML='';const r=_rcp.apply(this,arguments);try{movePk();syncBar();onScroll()}catch(e){}return r};
+function topH(){const t=$q('.top');if(!t)return 0;const cs=getComputedStyle(t);return (cs.position==='fixed'||cs.position==='sticky')?Math.max(0,t.getBoundingClientRect().bottom):0}
+function place(){const sb=$q('#ec-sticky'),w=$q('#main .wrap');if(!sb||!w)return;const r=w.getBoundingClientRect();sb.style.top=topH()+'px';sb.style.left=r.left+'px';sb.style.width=r.width+'px'}
+addEventListener('resize',()=>{place();onScroll()});
+const _rm2=renderMain;renderMain=function(){const r=_rm2.apply(this,arguments);try{enhanceCountry()}catch(e){console.warn(e)}return r};
+
+/* ---------- 4. Generic small modal ---------- */
+let lastFocus=null;
+function openOv(id,html,cls){closeOv();lastFocus=document.activeElement;const o=document.createElement('div');o.className='ec-ov';o.id=id;o.innerHTML=`<section class="ec-dlg ${cls||''}" role="dialog" aria-modal="true" tabindex="-1">${html}</section>`;document.body.appendChild(o);document.documentElement.classList.add('ec-lock');o.addEventListener('click',e=>{if(e.target===o)closeOv()});const f=o.querySelector('.ec-x')||o.querySelector('.ec-dlg');f.focus();return o}
+function closeOv(){document.querySelectorAll('.ec-ov').forEach(o=>o.remove());document.documentElement.classList.remove('ec-lock');curId=null;if(lastFocus&&lastFocus.isConnected)try{lastFocus.focus()}catch(e){}lastFocus=null}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$q('.ec-ov')){e.stopPropagation();closeOv()}},true);
+
+function openCov(code){const d=REGIONS.find(x=>x.code===code)||{name:code};openOv('ec-cov-modal',`<header class="ec-cov-mh"><b>${esc(d.name)} coverage</b><button type="button" class="ec-x" data-ec-close aria-label="Close">×</button></header>${covPanel(code,'ec-cov-full')}`,'ec-dlg-sm')}
+
+/* ---------- 5. New plan details popup ---------- */
+let curId=null;
+const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
+const SVC_NAME=id=>{const s=SERVICES.find(x=>x.id===id);return s?s.name:''};
+function sidOf(p){if(p.svc)return p.svc;const m=String(p.id||'').match(/^([a-z]+)/);const k=m?m[1]:'';return k.startsWith('esim')?'esim':k==='sim'?'esim':k}
+function renewTxt(p){return planSupportsRenewal(p)?'Can be renewed for 1, 2 or 3 months (5% off each extra month)':'One-time plan. Buy a new plan when it ends.'}
+function stat(k,v,s){return `<div class="ec-stat"><small>${k}</small><b>${v}</b>${s?`<span>${s}</span>`:''}</div>`}
+function detailHtml(p){
+ const sid=sidOf(p),esim=sid==='esim'&&p.code,d=esim?[...DESTS,...REGIONS].find(x=>x.code===p.code)||{code:p.code,name:p.code}:null;
+ const reg=esim&&COV[p.code],l=S.cart[p.id],tick=window.ghTick||(b=>b?'Yes':'No');
+ const code=window.ghPlanCode?ghPlanCode(p):'';
+ const voice=p.min||p.voice?(p.min?`${p.min} min`:'Included'):'Data only';
+ const head=`<header class="ec-pd-head"><span class="ec-pd-flag">${esim?(reg?flag(p.code):fsvg(p.code)):`<span class="ec-pd-svc">${esc((SVC_NAME(sid)||'Plan').slice(0,2))}</span>`}</span><div class="ec-pd-ttl"><div class="ec-pd-eye">${esim?`<span class="ec-tier ${String(p.tier||'Premium').toLowerCase()}">${esc(p.tier||'Premium')}</span><span>${p.voice?'Data + Voice':'Data only'}</span><span>${esc(d.name)}</span>`:`<span class="ec-tier">${esc(SVC_NAME(sid)||'Plan')}</span><span>${esc(p.label||'')}</span>`}${p.badge?`<span class="ec-badge">${esc(p.badge)}</span>`:''}</div><h2 id="ec-pd-title">${esc(p.big||p.title)}${esim?` <em>· ${esc(dayWord(p.days))}</em>`:''}</h2><p>${esc(p.title&&p.title!==p.big?p.title:(p.sub||''))}</p></div><button type="button" class="ec-x" data-ec-close aria-label="Close plan details">×</button></header>`;
+ const stats=esim?stat('Data',esc(p.big),'High speed')+stat('Validity',esc(dayWord(p.days)),'From activation')+stat('Voice & SMS',esc(voice),p.sms?esc(p.sms+' SMS'):'')+stat('Price',fmt(p.price),esc(p.per||'one-time'))
+  :stat('Plan',esc(p.big||p.label),esc(p.label||''))+stat('Term',esc(p.days?dayWord(p.days):(p.sub||'Plan term')),'')+stat('Price',fmt(p.price),esc(p.per||'one-time'))+stat('Renewal',planSupportsRenewal(p)?'Yes':'No','');
+ const feats=(p.feats||[]).filter(f=>!/top ?up/i.test(f)).map(f=>`<li>${CHECK}<span>${esc(f)}</span></li>`).join('');
+ let rows=[];
+ if(esim){rows=[['Plan code',`<span class="mono">${code}</span>`],['Coverage',reg?`${COV[p.code].length} countries in ${esc(d.name)}`:esc(d.name)],['Network',`${esc(p.net||'Local partner')} <span class="ec-gen on">4G</span><span class="ec-gen ${p.g5?'on':''}">5G</span>`],['Plan type',p.voice?'Data + Voice':'Data only'],['Phone number',p.voice?'Local number included':'Not included'],['Hotspot','Allowed'],['Activation','Starts when you first connect in '+esc(d.name)],['Delivery','Instant QR code by email and in My eSIMs'],['Renewal',`<span class="ec-rn">${tick(planSupportsRenewal(p))}<span>${esc(renewTxt(p))}</span></span>`]];}
+ else{let r=[];try{r=p.info||servicePlanFacts(p,sid)||[]}catch(e){r=[]}rows=[['Plan code',`<span class="mono">${code}</span>`],...r.filter(([k])=>!/renewal|top ?up/i.test(k)).map(([k,v])=>[esc(k),esc(v)]),['Renewal',`<span class="ec-rn">${tick(planSupportsRenewal(p))}<span>${esc(renewTxt(p))}</span></span>`]];}
+ const dl=`<dl class="ec-dl">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+ const how=esim?`<div class="ec-sec"><h3>How to install</h3><ol class="ec-steps"><li><b>Buy the plan</b><span>Pay from your wallet. The QR code arrives at once.</span></li><li><b>Scan the QR code</b><span>Settings › Mobile data › Add eSIM.</span></li><li><b>Turn on roaming</b><span>Switch on data roaming for this eSIM when you land.</span></li></ol></div>`:'';
+ const side=reg?covPanel(p.code,'ec-cov-side'):esim?`<section class="ec-cov ec-cov-side ec-cov-one"><header><span class="ec-cov-ic">${GLOBE}</span><b>SUPPORTED COUNTRY</b><span class="ec-cov-n">1</span></header><ul class="ec-cov-list"><li><span class="ec-flag">${fsvg(p.code)}</span><span><b>${esc(d.name)}</b><small>${esc(p.net||'Local partner')}</small></span></li></ul></section>`:'';
+ const act=l?`<span class="stepper"><button type="button" data-act="dec" data-id="${esc(p.id)}" aria-label="Remove one">−</button><span>${l.qty}</span><button type="button" data-act="inc" data-id="${esc(p.id)}" aria-label="Add one">+</button></span><button type="button" class="btn btn-primary" data-act="checkout" data-ec-close-after>Checkout</button>`:`<button type="button" class="btn btn-primary" data-act="add" data-id="${esc(p.id)}">Add to cart</button>`;
+ return `${head}<div class="ec-stats">${stats}</div><div class="ec-pd-body ${side?'has-side':''}"><div class="ec-pd-main">${feats?`<div class="ec-sec"><h3>What's included</h3><ul class="ec-feats">${feats}</ul></div>`:''}<div class="ec-sec"><h3>Plan details</h3>${dl}</div>${how}</div>${side?`<aside>${side}</aside>`:''}</div><footer class="ec-pd-foot"><div class="ec-pd-price"><b>${fmt(p.price*(l?l.qty:1))}</b><small>${l?l.qty+' in cart':esc(p.per||'one-time')}</small></div><div class="ec-pd-act">${act}<button type="button" class="btn" data-ec-close>Back to plans</button></div></footer>`;
+}
+function openDetails(id){const p=REG[id];if(!p)return false;openOv('ec-pd',detailHtml(p),'ec-dlg-pd').querySelector('.ec-dlg').setAttribute('aria-labelledby','ec-pd-title');curId=id;return true}
+window.ghOpenPlanDetails=openDetails;
+function refresh(){const o=$q('#ec-pd');if(!o||!curId||!REG[curId])return;const dlg=o.querySelector('.ec-dlg'),sc=dlg.querySelector('.ec-pd-body'),top=sc?sc.scrollTop:0,q=dlg.querySelector('[data-cov-q]'),qv=q?q.value:'';dlg.innerHTML=detailHtml(REG[curId]);const s2=dlg.querySelector('.ec-pd-body');if(s2)s2.scrollTop=top;const q2=dlg.querySelector('[data-cov-q]');if(q2&&qv){q2.value=qv;q2.dispatchEvent(new Event('input',{bubbles:true}))}const st=dlg.querySelector('.stepper button[data-act="inc"]')||dlg.querySelector('[data-act="add"]');if(st&&dlg.contains(document.activeElement)===false)st.focus()}
+const _ac=afterCart;afterCart=function(){const r=_ac.apply(this,arguments);try{refresh()}catch(e){}return r};
+
+document.addEventListener('click',e=>{
+ const x=e.target.closest('[data-ec-close]');if(x){e.preventDefault();closeOv();return}
+ const ca=e.target.closest('#ec-pd [data-act="checkout"]');if(ca){setTimeout(closeOv,0);return}
+ const cv=e.target.closest('[data-ec-cov]');if(cv){e.preventDefault();openCov(cv.dataset.ecCov);return}
+ const pm=e.target.closest('[data-act="plan-modal"]');if(pm){if(REG[pm.dataset.id]){e.preventDefault();e.stopImmediatePropagation();openDetails(pm.dataset.id)}return}
+ const row=e.target.closest('[data-row-plan]');if(row&&!e.target.closest('button,a,input,select,label,textarea,.stepper,[data-cmp],[data-fav]')){if(REG[row.dataset.rowPlan]){e.preventDefault();openDetails(row.dataset.rowPlan)}}
+},true);
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const row=e.target.closest&&e.target.matches('[data-row-plan]')?e.target:null;if(row&&REG[row.dataset.rowPlan]){e.preventDefault();openDetails(row.dataset.rowPlan)}});
+/* make rows focusable with keyboard */
+new MutationObserver(()=>{document.querySelectorAll('[data-row-plan]:not([tabindex])').forEach(r=>{r.tabIndex=0;if(r.tagName!=='TR')r.setAttribute('role','button');if(!r.getAttribute('aria-label')){const p=REG[r.dataset.rowPlan];if(p)r.setAttribute('aria-label','View details for '+(p.title||p.big||p.label))}})}).observe(document.body,{childList:true,subtree:true});
+try{if(S.view==='country')enhanceCountry()}catch(e){}
 })();
 </script>
 </body></html>

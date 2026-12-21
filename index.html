@@ -2486,7 +2486,7 @@ function bindPay() {
   const b = $('#pay'); if (!b) return;
   b.onclick = () => {
     const w = W(), t = total(); if (w.bal < t) return setMsg('Not enough wallet balance.');
-    const ref = 'LP-' + Math.random().toString(36).slice(2, 8).toUpperCase(), lines = Object.values(S.cart).map(l => ({ ...l })), ship = hasSim() ? { ...S.details } : null;
+    const ref = String(Math.floor(1000000000 + Math.random() * 9000000000)), lines = Object.values(S.cart).map(l => ({ ...l })), ship = hasSim() ? { ...S.details } : null;
     recordTransaction(w,{t:Date.now(),d:'Order '+ref,a:-t,renewal:lines.some(l=>/per month/i.test(l.plan.per||''))?'Monthly plan · manual renewal':'No auto-renewal'});
     lines.forEach(l => { if (l.plan.id.startsWith('esim')) for (let i = 0; i < l.qty; i++) w.esims.unshift({ id: ref + '-' + (w.esims.length + 1), ref, title: l.plan.title, sub: l.plan.sub, lpa: 'LPA:1$smdp.gighub.example$' + Math.random().toString(36).slice(2, 12).toUpperCase(), t: Date.now() }); });
     w.orders.unshift({ ref, t: Date.now(), total: t, ship, status: ship ? 'Preparing to ship' : 'Completed', lines: lines.map(l => ({ planId:l.plan.id, country:planCountry(l.plan), title:l.plan.title, qty:l.qty, price:l.plan.price, per:l.plan.per||"one-time", renewal:planSupportsRenewal(l.plan), type:ltype(l.plan.id) })) });
@@ -4667,7 +4667,7 @@ function orderHtml(o,w){const lines=o.lines||[],esims=(w.esims||[]).filter(e=>e.
  <div class="od-meta"><div><small>Date</small><b>${esc(fd(o.t))}</b></div><div><small>Status</small><b>${esc(o.status||'Completed')}</b></div><div><small>Items</small><b>${lines.reduce((n,l)=>n+(Number(l.qty)||1),0)}</b></div><div><small>Total paid</small><b>${fmt(Number(o.total)||sub)}</b></div></div>
  <h3>Plans</h3><div class="od-lines">${lines.map(l=>{const ok=renewalIsAvailable(l);return `<article><div><b>${esc(l.title||l.planId)}</b><small>${esc(SVC[l.type||ltype(l.planId||'')]||'Plan')}${l.country?' · '+esc(l.country):''} · ${esc(l.per||'one-time')}</small></div><div class="od-right"><span>${l.qty} × ${fmt(Number(l.price)||0)}</span><span class="renewal-state ${ok?'is-renewable':'is-topup'}">${ok?'Renewal':'Top up'}</span><button class="btn btn-primary" data-act="renewal-open" data-order="${esc(o.ref)}" data-plan="${esc(l.planId||'')}">${ok?'Renew':'Top up'}</button></div></article>`}).join('')}</div>
  ${o.ship?`<h3>Shipping</h3><p class="od-p">${esc([o.ship.name,o.ship.a1,o.ship.city,o.ship.state,o.ship.zip].filter(Boolean).join(', '))}</p>`:''}
- ${esims.length?`<h3>eSIM QR codes</h3><div class="od-qrs">${esims.map(e=>`<figure><div class="od-qr" id="odqr-${esc(e.id)}"></div><figcaption><b>${esc(e.title)}</b><code>${esc(e.lpa)}</code></figcaption></figure>`).join('')}</div>`:''}
+ ${esims.length?`<h3>eSIM details</h3><div class="od-esims">${esims.map(e=>{const c=window.ghEsimCreds?ghEsimCreds(e):{};const row=(k,v,m)=>`<div><dt>${k}</dt><dd><span class="${m?'mono':''}">${esc(v)}</span><button type="button" class="od-cp" data-gh="od-copy" data-ref="${esc(v)}" data-what="${k}" aria-label="Copy ${k}">Copy</button></dd></div>`;return `<article class="od-esim"><div class="od-qr" id="odqr-${esc(e.id)}"></div><div class="od-esim-info"><b>${esc(e.title)}</b><dl>${row('Order number',o.ref,1)}${row('ICCID',c.iccid||'',1)}${row('PIN',c.pin||'',1)}${row('PUK',c.puk||'',1)}${row('LPA',e.lpa,1)}</dl></div></article>`}).join('')}</div>`:''}
  ${acts.length?`<h3>Renewals and top ups</h3><div class="od-acts">${acts.map(a=>`<div><span>${esc(fd(a.t))} · ${a.renewal?'Renewed':'Topped up'} ${a.months} month${a.months===1?'':'s'}</span><b>${fmt(a.amount)}</b></div>`).join('')}</div>`:''}
  <div class="od-foot"><button type="button" class="btn" data-gh="od-copy" data-ref="${esc(o.ref)}">Copy order number</button><button type="button" class="btn btn-primary" data-gh="od-close">Close</button></div></section>`}
 function openOrder(ref){const w=W(),o=(w.orders||[]).find(x=>String(x.ref)===String(ref));if(!o)return toast('Order not found.');closeOrder();const ov=document.createElement('div');ov.id='od-modal';ov.className='od-overlay';ov.innerHTML=orderHtml(o,w);document.body.appendChild(ov);
@@ -4680,7 +4680,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-gh]');
  if(!t)return;const a=t.dataset.gh;
  if(a==='theme'){setTheme(!isLight());S.profileMenu=false;renderHeader()}
  else if(a==='od-close')closeOrder();
- else if(a==='od-copy'){try{navigator.clipboard.writeText(t.dataset.ref).then(()=>toast('Order number copied.')).catch(()=>toast('Order '+t.dataset.ref))}catch(x){toast('Order '+t.dataset.ref)}}});
+ else if(a==='od-copy'){try{navigator.clipboard.writeText(t.dataset.ref).then(()=>toast((t.dataset.what||'Order number')+' copied.')).catch(()=>toast('Order '+t.dataset.ref))}catch(x){toast('Order '+t.dataset.ref)}}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOrder()});
 decorate();
 }
@@ -4948,31 +4948,28 @@ const pill=s=>`<i class="ticket-status ${s==='Closed'?'closed':s==='In Process'?
 function tkList(rows){const list=tkFiltered(rows);
  if(!rows.length)return `<div class="ticket-empty"><span>✉</span><b>No tickets yet</b><p>When you raise a ticket it will appear here so you can follow its progress.</p><button class="btn btn-primary" data-tk="view" data-id="new">Raise a ticket</button></div>`;
  if(!list.length)return `<div class="ticket-empty"><span>⌕</span><b>No tickets match these filters</b><p>Try another search or clear the filters.</p><button class="btn" data-tk="clear">Clear filters</button></div>`;
- return `<p class="tk-count">${list.length} ticket${list.length===1?'':'s'}</p><div class="tk-wrap"><table class="tk-table"><thead><tr><th>Ticket ID</th><th>Date</th><th>Category</th><th>Subject</th><th>Priority</th><th>eSIM / ICCID</th><th>Status</th><th></th></tr></thead><tbody>${list.map(t=>`<tr><td data-l="Ticket ID" class="mono">${esc(t.id)}</td><td data-l="Date">${esc(new Date(t.createdAt).toLocaleDateString('en-GB'))}</td><td data-l="Category"><b>${esc(t.category)}</b><small>${esc(t.subcategory)}</small></td><td data-l="Subject">${esc(t.subject||t.remarks.slice(0,60))}</td><td data-l="Priority"><span class="tk-pri p-${esc((t.priority||'Medium').toLowerCase())}">${esc(t.priority||'Medium')}</span></td><td data-l="eSIM / ICCID">${esc(t.iccid||'—')}</td><td data-l="Status">${pill(t.status)}</td><td><button class="btn" data-tk="open" data-id="${esc(t.id)}">View</button></td></tr>`).join('')}</tbody></table></div>`}
-function tkForm(){const cats=Object.keys(TICKET_CATEGORIES),c=cats[0],w=W(),orders=(w.orders||[]).slice(0,30);
- return `<form id="tk-form" class="tk-form" novalidate><div class="tk-grid">
- <label>Category <em>*</em><select class="input" id="tk-cat" required>${cats.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>
- <label>Sub category <em>*</em><select class="input" id="tk-sub" required>${TICKET_CATEGORIES[c].map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>
- <label>Priority<select class="input" id="tk-pri">${PRI.map(x=>`<option${x==='Medium'?' selected':''}>${x}</option>`).join('')}</select></label>
- <label>Related order<select class="input" id="tk-order"><option value="">Not related to an order</option>${orders.map(o=>`<option value="${esc(o.ref)}">${esc(o.ref)} · ${esc((o.lines[0]||{}).title||'')}</option>`).join('')}</select></label>
- <label>eSIM number / ICCID<input class="input" id="tk-iccid" maxlength="40" placeholder="For example 8991…"></label>
- <label>Subject <em>*</em><input class="input" id="tk-subj" maxlength="90" required placeholder="Short summary of the problem"></label>
- <label class="tk-full">Describe the problem <em>*</em><textarea class="input" id="tk-remarks" rows="5" maxlength="1200" required placeholder="What happened, which country you are in, your phone model, and what you have already tried"></textarea></label>
- <label class="tk-full">Screenshot (optional)<input class="input" id="tk-file" type="file" accept="image/*,.pdf"></label></div>
+ return `<p class="tk-count">${list.length} ticket${list.length===1?'':'s'}</p><div class="tk-wrap"><table class="tk-table"><thead><tr><th>Ticket ID</th><th>Date</th><th>Request type</th><th>Description</th><th>Priority</th><th>eSIM / ICCID</th><th>Status</th><th></th></tr></thead><tbody>${list.map(t=>`<tr><td data-l="Ticket ID" class="mono">${esc(t.id)}</td><td data-l="Date">${esc(new Date(t.createdAt).toLocaleDateString('en-GB'))}</td><td data-l="Category"><b>${esc(t.category)}</b><small>${esc(t.subcategory)}</small></td><td data-l="Subject">${esc(t.subject||t.remarks.slice(0,60))}</td><td data-l="Priority"><span class="tk-pri p-${esc((t.priority||'Medium').toLowerCase())}">${esc(t.priority||'Medium')}</span></td><td data-l="eSIM / ICCID">${esc(t.iccid||'—')}</td><td data-l="Status">${pill(t.status)}</td><td><button class="btn" data-tk="open" data-id="${esc(t.id)}">View</button></td></tr>`).join('')}</tbody></table></div>`}
+const RT=['General','Service Issue','API/Technical Issue','Payment & Finance'];
+function tkForm(){const w=W(),orders=(w.orders||[]).slice(0,30);
+ return `<form id="tk-form" class="tk-form tk-simple" novalidate><h3 class="tk-ftitle">Create a ticket</h3>
+ <label><span class="tk-lab">Order ID</span><input class="input" id="tk-order" list="tk-orders" inputmode="numeric" maxlength="20" placeholder="Enter order ID (optional)"><datalist id="tk-orders">${orders.map(o=>`<option value="${esc(o.ref)}">${esc((o.lines[0]||{}).title||'')}</option>`).join('')}</datalist></label>
+ <label><span class="tk-lab">Request type <em>*</em></span><select class="input" id="tk-cat" required><option value="">Select issue</option>${RT.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>
+ <label><span class="tk-lab">Description <em>*</em></span><textarea class="input" id="tk-remarks" rows="4" maxlength="1200" required placeholder="Enter description"></textarea></label>
+ <label><span class="tk-lab">Screenshot (optional)</span><input class="input" id="tk-file" type="file" accept="image/*,.pdf"></label>
  <p class="tk-err" id="tk-err" role="alert"></p>
- <div class="tk-actions"><button type="button" class="btn" data-tk="help">See troubleshooting steps first</button><button type="submit" class="btn btn-primary">Submit ticket</button></div></form>`}
+ <div class="tk-actions"><button type="submit" class="btn btn-primary">Create ticket</button><button type="button" class="btn" data-tk="view" data-id="list">View tickets</button></div></form>`}
 function tkDetail(t){return `<div class="ticket-overlay tk-ov" data-tk="close-bg"><section class="ticket-modal ticket-detail-modal" role="dialog" aria-modal="true" aria-labelledby="tk-dt"><header><div><small>${esc(t.id)} · ${esc(new Date(t.createdAt).toLocaleString('en-GB'))}</small><h2 id="tk-dt">${esc(t.subject||t.category)}</h2></div><button type="button" class="ticket-x" data-tk="close" aria-label="Close">×</button></header>
- <div class="ticket-detail-body"><div><small>Category</small><b>${esc(t.category)}</b></div><div><small>Sub category</small><b>${esc(t.subcategory)}</b></div><div><small>Status</small><b>${pill(t.status)}</b></div><div><small>Priority</small><b>${esc(t.priority||'Medium')}</b></div><div><small>Order</small><b>${esc(t.order||'—')}</b></div><div><small>eSIM / ICCID</small><b>${esc(t.iccid||'Not provided')}</b></div>${t.file?`<div><small>Attachment</small><b>${esc(t.file)}</b></div>`:''}<div class="ticket-remark"><small>Description</small><p>${esc(t.remarks)}</p></div></div>
+ <div class="ticket-detail-body"><div><small>Request type</small><b>${esc(t.category)}</b></div>${t.subcategory?`<div><small>Sub category</small><b>${esc(t.subcategory)}</b></div>`:''}<div><small>Status</small><b>${pill(t.status)}</b></div><div><small>Priority</small><b>${esc(t.priority||'Medium')}</b></div><div><small>Order</small><b>${esc(t.order||'—')}</b></div><div><small>eSIM / ICCID</small><b>${esc(t.iccid||'Not provided')}</b></div>${t.file?`<div><small>Attachment</small><b>${esc(t.file)}</b></div>`:''}<div class="ticket-remark"><small>Description</small><p>${esc(t.remarks)}</p></div></div>
  <div class="tk-thread"><h3>Updates</h3>${(t.replies||[]).length?(t.replies||[]).map(r=>`<div class="tk-msg"><small>${esc(r.by)} · ${esc(new Date(r.t).toLocaleString('en-GB'))}</small><p>${esc(r.m)}</p></div>`).join(''):'<p class="tk-none">No updates yet. Add more details below if needed.</p>'}
  ${t.status!=='Closed'?`<label class="tk-reply">Add a reply<textarea class="input" id="tk-reply" rows="3" maxlength="800" placeholder="Add more information for the support team"></textarea></label><button class="btn" data-tk="reply" data-id="${esc(t.id)}">Send reply</button>`:''}</div>
  <footer><button class="btn" data-tk="close">Close</button>${t.status!=='Closed'?`${t.status!=='In Process'?`<button class="btn" data-tk="set" data-s="In Process" data-id="${esc(t.id)}">Mark In Process</button>`:''}<button class="btn btn-primary" data-tk="set" data-s="Closed" data-id="${esc(t.id)}">Mark as Closed</button>`:`<button class="btn" data-tk="set" data-s="Active" data-id="${esc(t.id)}">Reopen ticket</button>`}</footer></section></div>`}
-renderTickets=function(){const rows=loadTickets(),f=S.tkF,v=S.tkView,cnt=s=>s==='all'?rows.length:rows.filter(t=>t.status===s).length,cats=Object.keys(TICKET_CATEGORIES);
+renderTickets=function(){const rows=loadTickets(),f=S.tkF,v=S.tkView,cnt=s=>s==='all'?rows.length:rows.filter(t=>t.status===s).length,cats=[...new Set([...RT,...rows.map(t=>t.category).filter(Boolean)])];
  const open=S.tkOpen&&rows.find(t=>t.id===S.tkOpen);
  return `<section class="ticket-page tk-page"><header class="ticket-page-head"><div><span class="ticket-kicker">SUPPORT CENTER</span><h2>Support tickets</h2><p>Raise a new request or follow the ones you already sent.</p></div></header>
  <div class="tk-tabs" role="tablist"><button role="tab" aria-selected="${v==='new'}" class="${v==='new'?'on':''}" data-tk="view" data-id="new">＋ Raise a ticket</button><button role="tab" aria-selected="${v==='list'}" class="${v==='list'?'on':''}" data-tk="view" data-id="list">View tickets <span>${rows.length}</span></button></div>
  ${v==='new'?tkForm():`<div class="tk-filters"><div class="tk-chips" role="group" aria-label="Status">${['all',...ST].map(s=>`<button class="${f.status===s?'on':''}" data-tk="status" data-id="${s}">${s==='all'?'All':s}<span>${cnt(s)}</span></button>`).join('')}</div>
  <div class="tk-tools"><label class="tk-search"><span aria-hidden="true">⌕</span><input class="input" id="tk-q" type="search" placeholder="Search ticket ID, ICCID, order or text" value="${esc(f.q)}" aria-label="Search tickets"></label>
- <select class="input" id="tk-fcat" aria-label="Category"><option value="all">All categories</option>${cats.map(c=>`<option${f.cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select>
+ <select class="input" id="tk-fcat" aria-label="Category"><option value="all">All request types</option>${cats.map(c=>`<option${f.cat===c?' selected':''}>${esc(c)}</option>`).join('')}</select>
  <label class="tk-date">From<input class="input" type="date" id="tk-from" value="${esc(f.from)}"></label><label class="tk-date">To<input class="input" type="date" id="tk-to" value="${esc(f.to)}"></label>
  <select class="input" id="tk-sort" aria-label="Sort"><option value="new"${f.sort==='new'?' selected':''}>Newest first</option><option value="old"${f.sort==='old'?' selected':''}>Oldest first</option></select></div></div><div id="tk-list">${tkList(rows)}</div>`}
  </section>${open?tkDetail(open):''}`};
@@ -4988,15 +4985,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(!
  else if(a==='set'){const rows=loadTickets(),t=rows.find(x=>x.id===id);if(t){t.status=b.dataset.s;(t.replies=t.replies||[]).push({by:'Status',t:Date.now(),m:'Ticket marked '+b.dataset.s+'.'});saveTickets(rows);toast('Ticket is now '+b.dataset.s+'.')}renderMain()}
  else if(a==='reply'){const m=(document.getElementById('tk-reply')||{}).value||'';if(!m.trim())return toast('Write a reply first.');const rows=loadTickets(),t=rows.find(x=>x.id===id);if(t){(t.replies=t.replies||[]).push({by:profileName(),t:Date.now(),m:m.trim()});saveTickets(rows);toast('Reply added.')}renderMain()}});
 document.addEventListener('change',e=>{const id=e.target.id;
- if(id==='tk-cat'){const sub=document.getElementById('tk-sub');sub.innerHTML=(TICKET_CATEGORIES[e.target.value]||[]).map(x=>`<option>${esc(x)}</option>`).join('')}
- else if(id==='tk-fcat'){S.tkF.cat=e.target.value;relist()}else if(id==='tk-from'){S.tkF.from=e.target.value;relist()}else if(id==='tk-to'){S.tkF.to=e.target.value;relist()}else if(id==='tk-sort'){S.tkF.sort=e.target.value;relist()}});
+ if(id==='tk-fcat'){S.tkF.cat=e.target.value;relist()}else if(id==='tk-from'){S.tkF.from=e.target.value;relist()}else if(id==='tk-to'){S.tkF.to=e.target.value;relist()}else if(id==='tk-sort'){S.tkF.sort=e.target.value;relist()}});
 document.addEventListener('input',e=>{if(e.target.id==='tk-q'){S.tkF.q=e.target.value;relist()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.tkOpen){S.tkOpen='';renderMain()}});
 document.addEventListener('submit',e=>{if(e.target.id!=='tk-form')return;e.preventDefault();const g=i=>document.getElementById(i),err=g('tk-err');
  document.querySelectorAll('#tk-form .bad').forEach(x=>x.classList.remove('bad'));
- const need=['tk-subj','tk-remarks'].map(g).filter(x=>!x.value.trim());if(need.length){need.forEach(x=>x.classList.add('bad'));err.textContent='Please add a subject and describe the problem.';need[0].focus();return}
- const rows=loadTickets(),d=new Date(),stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'),seq=String(rows.length+1).padStart(5,'0');
- const t={id:'GH'+stamp+seq,category:g('tk-cat').value,subcategory:g('tk-sub').value,priority:g('tk-pri').value,order:g('tk-order').value,iccid:g('tk-iccid').value.trim(),subject:g('tk-subj').value.trim(),remarks:g('tk-remarks').value.trim(),file:(g('tk-file').files[0]||{}).name||'',createdAt:Date.now(),status:'Active',replies:[]};
+ const cat=g('tk-cat'),rem=g('tk-remarks'),need=[cat,rem].filter(x=>!x.value.trim());if(need.length){need.forEach(x=>x.classList.add('bad'));err.textContent=!cat.value?'Please select a request type.':'Please enter a description.';need[0].focus();return}
+ const rows=loadTickets(),d=new Date(),stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'),seq=String(rows.length+1).padStart(5,'0'),desc=rem.value.trim();
+ const t={id:'GH'+stamp+seq,category:cat.value,subcategory:'',priority:'Medium',order:g('tk-order').value.trim(),iccid:'',subject:desc.split('\n')[0].slice(0,80),remarks:desc,file:(g('tk-file').files[0]||{}).name||'',createdAt:Date.now(),status:'Active',replies:[]};
  rows.unshift(t);saveTickets(rows);S.tkView='list';S.tkF.status='all';S.tkOpen=t.id;toast('Ticket '+t.id+' created.');renderMain()});
 }
 </script>
@@ -5647,75 +5643,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-vt]');if(!
 document.addEventListener('change',e=>{if(e.target.id==='vt-sort'){VT.sort=e.target.value;VT.page=0;enhance()}});
 })();
 </script>
-<style id="activity-log-style">#main .al-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-#main .al-chips button{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--ink-2);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
-#main .al-chips button span{font-size:10.5px;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.08)}
-#main .al-chips button.on{background:linear-gradient(110deg,#2fd3c4,#8b6cf6);color:#06222a;border-color:transparent}
-#main .al-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px}
-#main .al-tools .pk-search{flex:1;min-width:220px}
-#main .al-date{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--ink-2)}
-#main .al-date .input{height:42px}
-#main .al-list{list-style:none;margin:8px 0 0;padding:0;position:relative}
-#main .al-day{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin:16px 0 6px}
-#main .al-item{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;position:relative}
-#main .al-item:hover{background:rgba(255,255,255,.03)}
-#main .al-item+.al-item::before{content:"";position:absolute;left:29px;top:-10px;height:12px;border-left:2px solid var(--line)}
-#main .al-ic{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:color-mix(in srgb,var(--at) 16%,transparent);color:var(--at);font-size:15px;font-weight:800}
-#main .al-body p{margin:0 0 3px;font-size:14px;line-height:1.45}
-#main .al-body small{color:var(--ink-2);font-size:12px}
-@media(max-width:620px){#main .al-date{flex:1}}
-</style>
-<script id="activity-log">/* Activity log: who did what and when. Built by comparing account data after every change (UI only, kept in this browser). */
-(function(){
-const TYPES={order:['Orders','🛒','#38d6c8'],wallet:['Wallet','◈','#f5a524'],renewal:['Renewals','↻','#8b6cf6'],ticket:['Tickets','✉','#4f8cff'],user:['Users','👥','#e6449a'],account:['Account','⚙','#94a3b8'],api:['API','⌘','#34c37a'],esim:['eSIMs','▣','#22c3ee']};
-const AL={type:'all',q:'',from:'',to:'',page:0};
-const lk=()=>'gh_activity_'+(S.user||''),sk=()=>'gh_act_snap_'+(S.user||'');
-const get=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
-const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const actor=()=>{try{return profileName()}catch(e){return S.user||'Owner'}};
-function add(type,text,opts){if(!S.user)return;const l=get(lk())||[];l.unshift({id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:(opts&&opts.t)||Date.now(),type,text,by:(opts&&opts.by)||actor(),ref:(opts&&opts.ref)||''});if(l.length>600)l.length=600;set(lk(),l)}
-window.ghLog=add;
-function snapshot(){let w;try{w=W()}catch(e){return null}const tk=typeof loadTickets==='function'?loadTickets():[];const users=get('gh_subusers_'+S.user)||[];const roles=get('gh_roles_'+S.user)||[];
- return {orders:(w.orders||[]).map(o=>o.ref),tx:(w.tx||[]).length,txLast:(w.tx||[]).map(t=>t.t+'|'+t.a+'|'+t.d),ra:(w.renewalActions||[]).length,tickets:Object.fromEntries(tk.map(t=>[t.id,t.status+'|'+(t.replies||[]).length])),users:Object.fromEntries(users.map(u=>[u.id,JSON.stringify([u.name,u.email,u.phone,u.roleId||u.role,u.status,u.custom,(u.perms||[]).join(),u.country])])),uname:Object.fromEntries(users.map(u=>[u.id,u.name+'|'+u.status])),roles:Object.fromEntries(roles.map(r=>[r.id,r.name+'|'+r.perms.join()])),lowBal:JSON.stringify(w.lowBal||{}),profile:JSON.stringify(w.profile||{})}}
-function seed(w){const l=[];(w.tx||[]).forEach(t=>{if(Number(t.a)>0)l.push({id:'s'+t.t,t:t.t,type:'wallet',text:`Wallet credited ${fmt(Number(t.a))}: ${t.d}`,by:actor()})});(w.orders||[]).forEach(o=>l.push({id:'s'+o.ref,t:o.t,type:'order',text:`Placed order ${o.ref} for ${fmt(Number(o.total)||0)} (${(o.lines||[]).map(x=>x.title+' × '+x.qty).join(', ')})`,by:actor(),ref:o.ref}));l.sort((a,b)=>b.t-a.t);set(lk(),l)}
-function diff(){if(!S.user)return;const now=snapshot();if(!now)return;const old=get(sk());if(!old){if(!get(lk()))seed(W());set(sk(),now);return}
- const w=W();
- now.orders.filter(r=>!old.orders.includes(r)).forEach(r=>{const o=w.orders.find(x=>x.ref===r);add('order',`Placed order ${r} for ${fmt(Number(o.total)||0)}: ${(o.lines||[]).map(x=>x.title+' × '+x.qty).join(', ')}`,{ref:r,t:o.t})});
- if(now.tx>old.tx){(w.tx||[]).filter(t=>!old.txLast.includes(t.t+'|'+t.a+'|'+t.d)).forEach(t=>{const a=Number(t.a);if(a>0)add('wallet',`Added ${fmt(a)} to the wallet (${t.d})`,{t:t.t});else if(!/order/i.test(t.d))add('wallet',`Wallet charged ${fmt(-a)}: ${t.d}`,{t:t.t})})}
- if(now.ra>old.ra)(w.renewalActions||[]).slice(0,now.ra-old.ra).forEach(a=>add('renewal',`${a.renewal?'Renewed':'Topped up'} ${a.title||a.planId} on order ${a.orderRef} for ${a.months||1} month${(a.months||1)>1?'s':''}${a.amount?' ('+fmt(Number(a.amount))+')':''}`,{ref:a.orderRef,t:a.t}));
- Object.keys(now.tickets).forEach(id=>{const o=old.tickets[id],n=now.tickets[id];if(!o)add('ticket',`Raised ticket ${id}`,{ref:id});else if(o!==n){const [os]=o.split('|'),[ns]=n.split('|');if(os!==ns)add('ticket',`Ticket ${id} marked ${ns}`,{ref:id});else{const t=loadTickets().find(x=>x.id===id),r=t&&t.replies[t.replies.length-1];if(r)add('ticket',`${r.by===actor()?'Replied on':'New reply from '+r.by+' on'} ticket ${id}`,{ref:id,by:r.by==='Status'?actor():r.by})}}});
- Object.keys(now.users).forEach(id=>{const nm=now.uname[id].split('|');if(!old.users[id])add('user',`Added sub-user ${nm[0]}`);else if(old.users[id]!==now.users[id]){const om=(old.uname[id]||'').split('|');if(om[1]!==nm[1])add('user',`Set sub-user ${nm[0]} to ${nm[1]}`);else add('user',`Updated sub-user ${nm[0]}`)}});
- Object.keys(old.users).filter(id=>!now.users[id]).forEach(id=>add('user',`Deleted sub-user ${(old.uname[id]||'').split('|')[0]}`));
- Object.keys(now.roles).forEach(id=>{const n=now.roles[id].split('|')[0];if(!old.roles[id])add('user',`Created role ${n}`);else if(old.roles[id]!==now.roles[id])add('user',`Changed pages of role ${n}`)});
- Object.keys(old.roles).filter(id=>!now.roles[id]).forEach(id=>add('user',`Deleted role ${old.roles[id].split('|')[0]}`));
- if(old.lowBal!==now.lowBal&&old.lowBal!=='{}')add('account','Changed low balance alert settings');if(old.profile!==now.profile&&old.profile!=='{}')add('account','Updated profile details');
- set(sk(),now)}
-let lastUser=null;
-function sessionCheck(){if(S.user&&S.user!==lastUser){lastUser=S.user;diff();const l=get(lk())||[];if(!l[0]||l[0].type!=='account'||!/Signed in/.test(l[0].text)||Date.now()-l[0].t>60000)add('account','Signed in')}if(!S.user)lastUser=null}
-const day=t=>{const d=new Date(t),n=new Date();const k=d.toDateString();if(k===n.toDateString())return 'Today';n.setDate(n.getDate()-1);if(k===n.toDateString())return 'Yesterday';return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
-function filtered(){const q=AL.q.trim().toLowerCase(),f=AL.from?new Date(AL.from+'T00:00').getTime():0,t=AL.to?new Date(AL.to+'T23:59:59').getTime():Infinity;return (get(lk())||[]).filter(a=>(AL.type==='all'||a.type===AL.type)&&a.t>=f&&a.t<=t&&(!q||(a.text+' '+a.by+' '+a.ref).toLowerCase().includes(q)))}
-function page(){const all=get(lk())||[],l=filtered(),size=25,pages=Math.max(1,Math.ceil(l.length/size));AL.page=Math.min(AL.page,pages-1);const shown=l.slice(AL.page*size,(AL.page+1)*size);
- const cnt=k=>k==='all'?all.length:all.filter(a=>a.type===k).length;let lastDay='';
- return `<div class="wrap al-page"><button class="back" data-act="home">← All services</button><h1>Activity Log</h1><p class="um-lead">Every order, top up, renewal, ticket and user change on this account, newest first.</p>
- <section class="panel"><div class="al-chips" role="group" aria-label="Type">${['all',...Object.keys(TYPES)].map(k=>{const n=cnt(k);if(k!=='all'&&!n)return '';return `<button type="button" class="${AL.type===k?'on':''}" data-al="type" data-id="${k}">${k==='all'?'All':TYPES[k][1]+' '+TYPES[k][0]}<span>${n}</span></button>`}).join('')}</div>
- <div class="al-tools"><label class="pk-search"><span aria-hidden="true">⌕</span><input class="input" id="al-q" type="search" placeholder="Search activity, order or ticket number" value="${esc(AL.q)}" aria-label="Search activity"></label><label class="al-date">From<input class="input" type="date" id="al-from" value="${esc(AL.from)}"></label><label class="al-date">To<input class="input" type="date" id="al-to" value="${esc(AL.to)}"></label>${AL.q||AL.from||AL.to||AL.type!=='all'?'<button class="btn" data-al="clear">Clear filters</button>':''}<button class="btn pk-export" data-al="export" ${l.length?'':'disabled'}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Export</button></div>
- <p class="pk-count">${l.length} event${l.length===1?'':'s'}</p>
- ${shown.length?`<ol class="al-list">${shown.map(a=>{const T=TYPES[a.type]||TYPES.account,d=day(a.t),h=d!==lastDay;lastDay=d;return `${h?`<li class="al-day">${esc(d)}</li>`:''}<li class="al-item" style="--at:${T[2]}"><span class="al-ic" aria-hidden="true">${T[1]}</span><div class="al-body"><p>${esc(a.text)}</p><small><b>${esc(a.by)}</b> · ${esc(T[0])} · ${new Date(a.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</small></div></li>`}).join('')}</ol>`:'<div class="um-empty"><b>No activity matches.</b><p>Try a different type, date range or search.</p></div>'}
- ${pages>1?`<footer class="packages-pagination"><button class="btn" data-al="page" data-id="-1" ${AL.page===0?'disabled':''}>Previous</button><span>Page ${AL.page+1} of ${pages}</span><button class="btn" data-al="page" data-id="1" ${AL.page>=pages-1?'disabled':''}>Next</button></footer>`:''}</section><p class="um-note">Demo: the log is kept in this browser. Sub-users get their own entries once real logins exist.</p></div>`}
-function draw(){const m=document.getElementById('main');if(m&&S.view==='account'&&S.atab==='activity')m.innerHTML=page()}
-let DL=null;try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
-function exportCsv(){const l=filtered();const q=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const text='\ufeff'+[['Date','Time','Type','Activity','By','Reference'],...l.map(a=>[new Date(a.t).toLocaleDateString('en-GB'),new Date(a.t).toLocaleTimeString('en-GB'),(TYPES[a.type]||['Other'])[0],a.text,a.by,a.ref||''])].map(r=>r.map(q).join(',')).join('\r\n');const name='gighub-activity-log.csv';
- if(DL){DL.save({filename:name,data:text}).then(()=>toast('Activity log saved.')).catch(()=>toast('Download was cancelled.'));return}try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Activity log download started.')}catch(e){toast('Could not download here.')}}
-function link(){const nav=document.querySelector('.side-link[data-gh-users]')||document.querySelector('.side-link[data-id="renewals"]');if(!nav)return;let b=document.querySelector('.side-link[data-gh-activity]');if(!b){nav.insertAdjacentHTML('afterend','<button class="side-link" data-gh-activity="1"><span class="side-icon">☰</span><span>Activity Log</span></button>');b=document.querySelector('.side-link[data-gh-activity]')}b.classList.toggle('active',S.view==='account'&&S.atab==='activity')}
-const oH=renderHeader;renderHeader=function(){const r=oH.apply(this,arguments);try{sessionCheck();diff();link()}catch(e){}return r};
-const oM=renderMain;renderMain=function(){const r=oM.apply(this,arguments);try{diff()}catch(e){}if(S.user&&S.view==='account'&&S.atab==='activity')draw();return r};
-document.addEventListener('click',e=>{if(e.target.closest('[data-gh-activity]')){e.preventDefault();e.stopImmediatePropagation();S.atab='activity';S.navOpen=false;go('account');return}
- const b=e.target.closest('[data-al]');if(!b||b.disabled)return;const a=b.dataset.al;if(a==='type'){AL.type=b.dataset.id;AL.page=0;draw()}else if(a==='clear'){Object.assign(AL,{type:'all',q:'',from:'',to:'',page:0});draw()}else if(a==='page'){AL.page+=Number(b.dataset.id);draw()}else if(a==='export')exportCsv()},true);
-document.addEventListener('input',e=>{if(e.target.id==='al-q'){const pos=e.target.selectionStart;AL.q=e.target.value;AL.page=0;draw();const n=document.getElementById('al-q');if(n){n.focus();n.setSelectionRange(pos,pos)}}});
-document.addEventListener('change',e=>{if(e.target.id==='al-from'||e.target.id==='al-to'){AL[e.target.id.slice(3)]=e.target.value;AL.page=0;draw()}});
-setInterval(()=>{try{diff()}catch(e){}},3000);
-})();
-</script>
 <style id="api-box-style">#main .api-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:1150px){#main .api-grid{grid-template-columns:1fr}}
 #main .api-reveal{border:1px solid #22c55e;background:rgba(34,197,94,.08);border-radius:12px;padding:12px 14px;margin-bottom:14px;display:grid;gap:8px}
@@ -5961,7 +5888,7 @@ const oSum=summaryHtml;summaryHtml=function(){const h=oSum.apply(this,arguments)
 const oCart=renderCart;renderCart=function(){const r=oCart.apply(this,arguments);try{const p=document.querySelector('#drawer .promo');if(p&&!document.querySelector('#drawer .pr-offers')){p.outerHTML=promoBox()}}catch(e){}return r};
 
 /* ================= 5. Global search ================= */
-const PAGES=[['Dashboard','▤',{'data-act':'acct','data-id':'dashboard'}],['Services','⌂',{'data-act':'home'}],['Orders & Profile','▤',{'data-act':'acct','data-id':'profile'}],['My eSIMs','▣',{'data-act':'acct','data-id':'esims'}],['Wallet Top Up','◈',{'data-act':'acct','data-id':'wallet'}],['Transactions & purchase history','⇄',{'data-act':'acct','data-id':'transactions'}],['Renewal / Top up','↻',{'data-act':'acct','data-id':'renewals'}],['User Management','👥','[data-gh-users]'],['Activity Log','☰','[data-gh-activity]'],['API Box','⌘','[data-gh-api]'],['Raise Ticket','✉',{'data-act':'acct','data-id':'tickets'}],['Help & Support','?','[data-gh-help]'],['News & Updates','✦',{'data-act':'acct','data-id':'news'}],['Projection','◷',{'data-act':'projection-open'}]];
+const PAGES=[['Dashboard','▤',{'data-act':'acct','data-id':'dashboard'}],['Services','⌂',{'data-act':'home'}],['My orders','▤',{'data-act':'acct','data-id':'profile','data-cl':'orders'}],['My eSIMs (in My orders)','▣',{'data-act':'acct','data-id':'esims'}],['Profile & low balance alert','◉',{'data-act':'acct','data-id':'profile','data-cl':'profile'}],['Wallet Top Up','◈',{'data-act':'acct','data-id':'wallet'}],['Transactions & purchase history','⇄',{'data-act':'acct','data-id':'transactions'}],['Renewal / Top up','↻',{'data-act':'acct','data-id':'renewals'}],['User Management','👥','[data-gh-users]'],['API Box','⌘','[data-gh-api]'],['Raise Ticket','✉',{'data-act':'acct','data-id':'tickets'}],['Help & Support','?','[data-gh-help]'],['News & Updates','✦',{'data-act':'acct','data-id':'news'}]];
 const GS={q:'',i:0,items:[]};
 function results(q){q=q.trim().toLowerCase();const out=[],has=s=>String(s||'').toLowerCase().includes(q);
  PAGES.filter(p=>!q||has(p[0])).forEach(p=>out.push({g:'Pages',icon:p[1],t:p[0],run:p[2]}));
@@ -6244,13 +6171,12 @@ function enhanceCountry(){
  const ban=$q('#main .country-hero-banner');if(!ban)return;
  const d=[...DESTS,...REGIONS].find(x=>x.code===S.dest)||{code:S.dest,name:S.dest};
  const reg=!!COV[d.code];
- if(reg&&!ban.querySelector('.ec-cov')){ban.classList.add('ec-has-cov');ban.insertAdjacentHTML('beforeend',covPanel(d.code,'ec-cov-banner'));
-  const cp=ban.querySelector('.country-hero-copy');if(cp)cp.insertAdjacentHTML('beforeend',`<button type="button" class="ec-cov-chip" data-ec-cov="${d.code}">${GLOBE}Supported countries (${COV[d.code].length})</button>`)}
+
  if(!$q('#main .ec-pinbox')){const ctl=$q('#main .wrap>.sim-controls-inline'),pl=$q('#main .wrap>#plans');if(ctl&&pl){const box=document.createElement('div');box.className='ec-pinbox';const pin=document.createElement('div');pin.className='ec-pin';ban.before(box);pin.append(ban,ctl);pin.insertAdjacentHTML('beforeend','<div class="ec-pin-pk country-packages pk-v2"></div>');box.append(pin,pl)}}
  movePk();
  const cur=S.tier==='standard'?'standard':'premium';
  const sb=document.createElement('div');sb.id='ec-sticky';sb.setAttribute('aria-hidden','true');
- sb.innerHTML=`<button type="button" class="ec-sb-back" data-act="back-esim" tabindex="-1" aria-label="All eSIM destinations">‹</button><span class="ec-sb-flag">${reg?flag(d.code):fsvg(d.code)}</span><span class="ec-sb-t"><b>${esc(d.name)}<span class="ec-sb-x"> eSIM plans</span></b><small>${reg?COV[d.code].length+' countries · ':''}${cur==='standard'?'Standard':'Premium'} network</small></span>${reg?`<button type="button" class="ec-sb-cov" data-ec-cov="${d.code}" tabindex="-1">${GLOBE}<span>Countries</span></button>`:''}<span class="ec-sb-tier">${['premium','standard'].map(t=>`<button type="button" data-act="tier" data-id="${t}" aria-pressed="${cur===t}" tabindex="-1">${t==='premium'?'Premium':'Standard'}</button>`).join('')}</span>`;
+ sb.innerHTML=`<button type="button" class="ec-sb-back" data-act="back-esim" tabindex="-1" aria-label="All eSIM destinations">‹</button><span class="ec-sb-flag">${reg?flag(d.code):fsvg(d.code)}</span><span class="ec-sb-t"><b>${esc(d.name)}<span class="ec-sb-x"> eSIM plans</span></b><small>${reg?COV[d.code].length+' countries · ':''}${cur==='standard'?'Standard':'Premium'} network</small></span><span class="ec-sb-tier">${['premium','standard'].map(t=>`<button type="button" data-act="tier" data-id="${t}" aria-pressed="${cur===t}" tabindex="-1">${t==='premium'?'Premium':'Standard'}</button>`).join('')}</span>`;
  sb.insertAdjacentHTML('beforeend',`<div class="ec-sb-row2"><div class="ec-sb-seg pk-seg" role="group" aria-label="Plan type"></div><label class="ec-sb-q">${SRCH}<input type="search" id="ec-sb-q" placeholder="Search these plans" aria-label="Search these plans" tabindex="-1"></label><span class="ec-sb-n"></span></div>`);
  document.body.appendChild(sb);syncBar();place();onScroll();
 }
@@ -6291,7 +6217,7 @@ function detailHtml(p){
   :stat('Plan',esc(p.big||p.label),esc(p.label||''))+stat('Term',esc(p.days?dayWord(p.days):(p.sub||'Plan term')),'')+stat('Price',fmt(p.price),esc(p.per||'one-time'))+stat('Renewal',planSupportsRenewal(p)?'Yes':'No','');
  const feats=(p.feats||[]).filter(f=>!/top ?up/i.test(f)).map(f=>`<li>${CHECK}<span>${esc(f)}</span></li>`).join('');
  let rows=[];
- if(esim){rows=[['Plan code',`<span class="mono">${code}</span>`],['Coverage',reg?`${COV[p.code].length} countries in ${esc(d.name)}`:esc(d.name)],['Network',`${esc(p.net||'Local partner')} <span class="ec-gen on">4G</span><span class="ec-gen ${p.g5?'on':''}">5G</span>`],['Plan type',p.voice?'Data + Voice':'Data only'],['Phone number',p.voice?'Local number included':'Not included'],['Hotspot','Allowed'],['Activation','Starts when you first connect in '+esc(d.name)],['Delivery','Instant QR code by email and in My eSIMs'],['Renewal',`<span class="ec-rn">${tick(planSupportsRenewal(p))}<span>${esc(renewTxt(p))}</span></span>`]];}
+ if(esim){rows=[['Plan code',`<span class="mono">${code}</span>`],['Coverage',reg?`${COV[p.code].length} countries in ${esc(d.name)}`:esc(d.name)],['Network',`${reg?'Multi networks (see list)':esc(p.net||'Local partner')} <span class="ec-gen on">4G</span><span class="ec-gen ${p.g5?'on':''}">5G</span>`],['Plan type',p.voice?'Data + Voice':'Data only'],['Phone number',p.voice?'Local number included':'Not included'],['Hotspot','Allowed'],['Activation','Starts when you first connect in '+esc(d.name)],['Delivery','Instant QR code by email and in My eSIMs'],['Renewal',`<span class="ec-rn">${tick(planSupportsRenewal(p))}<span>${esc(renewTxt(p))}</span></span>`]];}
  else{let r=[];try{r=p.info||servicePlanFacts(p,sid)||[]}catch(e){r=[]}rows=[['Plan code',`<span class="mono">${code}</span>`],...r.filter(([k])=>!/renewal|top ?up/i.test(k)).map(([k,v])=>[esc(k),esc(v)]),['Renewal',`<span class="ec-rn">${tick(planSupportsRenewal(p))}<span>${esc(renewTxt(p))}</span></span>`]];}
  const dl=`<dl class="ec-dl">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
  const how=esim?`<div class="ec-sec"><h3>How to install</h3><ol class="ec-steps"><li><b>Buy the plan</b><span>Pay from your wallet. The QR code arrives at once.</span></li><li><b>Scan the QR code</b><span>Settings › Mobile data › Add eSIM.</span></li><li><b>Turn on roaming</b><span>Switch on data roaming for this eSIM when you land.</span></li></ol></div>`:'';
@@ -6315,6 +6241,132 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;c
 /* make rows focusable with keyboard */
 new MutationObserver(()=>{document.querySelectorAll('[data-row-plan]:not([tabindex])').forEach(r=>{r.tabIndex=0;if(r.tagName!=='TR')r.setAttribute('role','button');if(!r.getAttribute('aria-label')){const p=REG[r.dataset.rowPlan];if(p)r.setAttribute('aria-label','View details for '+(p.title||p.big||p.label))}})}).observe(document.body,{childList:true,subtree:true});
 try{if(S.view==='country')enhanceCountry()}catch(e){}
+})();
+</script>
+<style id="cleanup-style">.cl-hide{display:none!important}
+/* Compact country header */
+#main .country-hero-banner{min-height:0!important;padding:10px 18px 14px!important;margin:4px 0 12px!important;border-radius:16px!important}
+#main .country-hero-banner .compact-country-title{margin:8px 0 0!important;min-height:0!important;padding:0!important;gap:16px!important}
+#main .country-hero-banner .country-hero-flag{width:58px!important;height:58px!important;flex-basis:58px!important}
+#main .country-hero-banner .country-hero-copy{padding-left:16px!important}
+#main .country-hero-banner .country-hero-copy h1{font-size:clamp(22px,2.4vw,30px)!important;margin:0!important;line-height:1.15}
+#main .country-hero-banner .country-hero-copy p{font-size:13px!important;margin:3px 0 0!important}
+#main .country-hero-banner .country-hero-nav .back{font-size:13px}
+#main .ec-pin>.sim-controls-inline{padding:8px 12px!important}
+#main .ec-pin-pk .pk-head{margin-top:10px}
+@media(max-width:760px){#main .country-hero-banner .country-hero-flag{width:46px!important;height:46px!important;flex-basis:46px!important}#main .country-hero-banner .country-hero-copy h1{font-size:20px!important}}
+/* Multi networks button + dropdown */
+.cl-net{display:inline-grid;grid-template-columns:auto 16px;align-items:center;column-gap:6px;padding:6px 10px;border:1px solid rgba(56,189,248,.35);border-radius:10px;background:rgba(56,189,248,.08);color:inherit;text-align:left;cursor:pointer;font:inherit}
+.cl-net b{font-size:13px;white-space:nowrap}.cl-net small{grid-column:1;font-size:11px;color:#8fa6ba}
+.cl-net svg{grid-column:2;grid-row:1/3;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}
+.cl-net[aria-expanded="true"]{border-color:#38bdf8;background:rgba(56,189,248,.16)}.cl-net[aria-expanded="true"] svg{transform:rotate(180deg)}
+.cl-net:hover{border-color:#38bdf8}
+#cl-pop{position:fixed;z-index:150;max-height:min(420px,70vh);background:#0d1b29;animation:ecf .12s}
+#cl-pop header{display:flex;align-items:center;gap:8px}#cl-pop header b{font-size:13px;letter-spacing:.02em}
+.cl-pop-x{width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer}
+.cl-ops{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.cl-ops i{font-style:normal;font-size:11px;padding:1px 7px;border-radius:999px;background:rgba(56,189,248,.12);color:#9bd8f5}
+:root.gh-light:not(#_) #cl-pop{background:#fff;color:#0f2433;border-color:rgba(10,40,60,.14)}
+:root.gh-light:not(#_) .cl-ops i{background:#e6f4fb;color:#0e6a8f}
+:root.gh-light:not(#_) .cl-net small{color:#5b7184}
+/* Dashboard: chart full width once Quick actions is gone */
+#main .dash-main-grid.cl-one{grid-template-columns:minmax(0,1fr)!important}
+/* My orders tabs */
+.cl-tabs{display:inline-flex;gap:4px;padding:4px;margin:0 0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.cl-tabs button{height:36px;padding:0 18px;border:0;border-radius:9px;background:transparent;color:var(--ink-2,#9fb4c4);font-weight:700;cursor:pointer}
+.cl-tabs button[aria-selected="true"]{background:linear-gradient(135deg,#2dd4bf,#38bdf8);color:#04202e}
+#cl-pop .ec-cov-search input,#cl-pop .ec-cov-search input:focus{-webkit-appearance:none;appearance:none;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;height:auto!important;min-height:0!important;padding:0!important;margin:0!important;border-radius:0!important;color:inherit}
+#main .acc .arow:has([data-od]){cursor:pointer}
+#main .acc .arow:has([data-od]):hover{background:rgba(56,189,248,.05)}
+.od-esims{display:grid;gap:12px}
+.od-esim{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:start;padding:14px;border:1px solid var(--line,rgba(148,180,210,.18));border-radius:14px;background:rgba(255,255,255,.03)}
+.od-esim .od-qr{width:132px;min-height:132px;border-radius:10px;background:#fff;display:grid;place-items:center;padding:6px;box-sizing:border-box}
+.od-esim-info>b{display:block;margin-bottom:8px}
+.od-esim dl{margin:0;display:grid;gap:0;border:1px solid var(--line,rgba(148,180,210,.18));border-radius:10px;overflow:hidden}
+.od-esim dl>div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;padding:7px 10px;font-size:13px;align-items:center}
+.od-esim dl>div:nth-child(odd){background:rgba(255,255,255,.03)}
+.od-esim dt{color:var(--ink-2,#8aa3b8);font-weight:600}
+.od-esim dd{margin:0;display:flex;align-items:center;gap:8px;min-width:0}
+.od-esim dd>span{overflow-wrap:anywhere;min-width:0;flex:1}
+.od-cp{flex:none;height:26px;padding:0 9px;border-radius:7px;border:1px solid var(--line,rgba(148,180,210,.25));background:transparent;color:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.od-cp:hover{border-color:#38bdf8;color:#38bdf8}
+@media(max-width:600px){.od-esim{grid-template-columns:1fr}.od-esim dl>div{grid-template-columns:90px minmax(0,1fr)}}
+/* My orders: no sharing on Orders tab, no invoices / receipts */
+#inv-panel,[data-inv],[data-rcpt]{display:none!important}
+.cl-orders .pre:has([data-selall="orders"]),.cl-orders [data-pick="orders"],.cl-orders label:has(>[data-pick="orders"])>input{display:none!important}
+/* Simple ticket form */
+.tk-simple{max-width:620px;display:grid;gap:16px}
+.tk-simple .tk-ftitle{margin:0;font-size:20px}
+.tk-simple>label{display:flex;flex-direction:column;gap:7px;font-weight:700;font-size:13px;letter-spacing:.02em}
+.tk-simple>label em{color:#f87171;font-style:normal}
+.tk-simple .input{width:100%;box-sizing:border-box}
+.tk-simple textarea{resize:vertical;min-height:110px}
+.tk-simple .tk-err:empty{display:none}
+.tk-simple .tk-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-start}
+.tk-simple .tk-actions .btn{min-width:150px;justify-content:center}
+@media(max-width:560px){.tk-simple .tk-actions .btn{flex:1;min-width:0}}
+#tk-form.tk-simple>label{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;align-items:start!important}
+#tk-form.tk-simple>label>.input{flex:none!important;height:auto!important;min-height:46px;width:100%!important;max-width:none!important}
+#tk-form.tk-simple>label>textarea.input{min-height:110px}
+#tk-form.tk-simple .tk-lab{font-weight:700;font-size:13px}
+</style>
+<script id="cleanup">/* Layout clean-up: no Projection, dashboard widgets only, My orders (orders + eSIMs), Profile page, region Multi networks dropdown */
+(function(){
+const $q=(s,r=document)=>r.querySelector(s);
+/* ---- Region operators: several networks per country ---- */
+const MULTI={AT:'A1 / Magenta / Drei',BE:'Proximus / Orange / Base',BG:'A1 / Yettel / Vivacom',HR:'Hrvatski Telekom / A1',CY:'Cyta / Epic',CZ:'T-Mobile / O2 / Vodafone',DK:'TDC / Telia / Telenor',EE:'Telia / Elisa / Tele2',FI:'Elisa / DNA / Telia',FR:'Orange / SFR / Bouygues',DE:'Telekom / Vodafone / O2',GR:'Cosmote / Vodafone / Nova',HU:'Telekom / Yettel / One',IS:'Síminn / Vodafone / Nova',IE:'Vodafone / Three / Eir',IT:'TIM / Vodafone / WindTre',LV:'LMT / Tele2 / Bite',LI:'Swisscom / Salt',LT:'Telia / Bite / Tele2',LU:'POST / Orange / Tango',MT:'GO / Epic / Melita',NL:'KPN / Vodafone / Odido',NO:'Telenor / Telia / Ice',PL:'Orange / Play / Plus / T-Mobile',PT:'MEO / Vodafone / NOS',RO:'Orange / Vodafone / Digi',SK:'Orange / Telekom / O2',SI:'Telekom Slovenije / A1',ES:'Movistar / Vodafone / Orange',SE:'Telia / Tele2 / Telenor / Tre',CH:'Swisscom / Sunrise / Salt',GB:'EE / Vodafone / O2 / Three',UA:'Kyivstar / Vodafone / lifecell',RS:'Yettel / A1 / mts',AL:'Vodafone / One',ME:'One / Crnogorski Telekom',MK:'A1 / Telekom',BA:'BH Telecom / m:tel / HT Eronet',TR:'Turkcell / Vodafone / Türk Telekom',
+ID:'Telkomsel / Indosat / XL',MY:'U Mobile / Maxis / CelcomDigi',SG:'Simba / Singtel / StarHub / M1',HK:'CMHK / CSL / 3HK',TH:'AIS / TrueMove H / dtac',VN:'Viettel / Vinaphone / Mobifone',PH:'Globe / Smart',JP:'NTT Docomo / SoftBank / KDDI',KR:'SK Telecom / KT / LG U+',TW:'Chunghwa / Taiwan Mobile / FarEasTone',AU:'Telstra / Optus / Vodafone',NZ:'One NZ / Spark / 2degrees',IN:'Jio / Airtel / Vi',LK:'Dialog / Mobitel / Hutch',KH:'Smart / Cellcard / Metfone',MO:'CTM / 3 Macau / China Telecom',PK:'Jazz / Zong / Telenor',BD:'Grameenphone / Robi / Banglalink',LA:'Unitel / Lao Telecom',CN:'China Unicom / China Mobile'};
+const COV=window.ghCoverage||{};
+Object.keys(COV).forEach(r=>COV[r].forEach(x=>{if(MULTI[x[0]])x[2]=MULTI[x[0]]}));
+const fl=c=>window.ghRoundFlag?ghRoundFlag(c):'';
+const CHEV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+function netBtn(code){const n=(COV[code]||[]).length;return `<button type="button" class="cl-net" data-cl-net="${code}" aria-haspopup="dialog" aria-expanded="false"><b>Multi networks</b><small>${n} countries</small>${CHEV}</button>`}
+function opList(code,q){q=(q||'').trim().toLowerCase();const l=(COV[code]||[]).filter(([c,n,o])=>!q||(n+' '+o).toLowerCase().includes(q));return l.length?l.map(([c,n,o])=>`<li><span class="ec-flag">${fl(c)}</span><span><b>${esc(n)}</b><span class="cl-ops">${o.split(' / ').map(x=>`<i>${esc(x)}</i>`).join('')}</span></span></li>`).join(''):`<li class="ec-cov-empty">No country matches “${esc(q)}”.</li>`}
+function closePop(){const p=$q('#cl-pop');if(p){const b=$q(`[data-cl-net][aria-expanded="true"]`);if(b)b.setAttribute('aria-expanded','false');p.remove()}}
+function openPop(btn){closePop();const code=btn.dataset.clNet,r=btn.getBoundingClientRect(),d=REGIONS.find(x=>x.code===code)||{name:code};const p=document.createElement('div');p.id='cl-pop';p.setAttribute('role','dialog');p.setAttribute('aria-label',d.name+' networks');
+ p.innerHTML=`<header><b>${esc(d.name)} networks</b><span class="ec-cov-n">${(COV[code]||[]).length}</span><button type="button" class="cl-pop-x" aria-label="Close">×</button></header><label class="ec-cov-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" placeholder="Search country or network..." aria-label="Search networks"></label><ul class="ec-cov-list">${opList(code,'')}</ul>`;
+ p.className='ec-cov';document.body.appendChild(p);btn.setAttribute('aria-expanded','true');
+ const W=Math.min(340,innerWidth-16),H=p.offsetHeight;let left=Math.min(Math.max(8,r.right-W),innerWidth-W-8),top=r.bottom+6;if(top+H>innerHeight-8)top=Math.max(8,r.top-H-6);p.style.cssText=`width:${W}px;left:${left}px;top:${top}px`;
+ const i=p.querySelector('input');i.addEventListener('input',()=>p.querySelector('.ec-cov-list').innerHTML=opList(code,i.value));p.querySelector('.cl-pop-x').onclick=()=>{closePop();btn.focus()};i.focus()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cl-net]');if(b){e.preventDefault();e.stopImmediatePropagation();if(b.getAttribute('aria-expanded')==='true')closePop();else openPop(b);return}if(!e.target.closest('#cl-pop'))closePop()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$q('#cl-pop')){e.stopPropagation();const b=$q('[data-cl-net][aria-expanded="true"]');closePop();if(b)b.focus()}},true);
+addEventListener('scroll',e=>{if(!(e.target&&e.target.closest&&e.target.closest('#cl-pop')))closePop()},true);
+addEventListener('resize',closePop);
+function regionOps(){if(!(S.view==='country'&&S.service==='esim'&&COV[S.dest]))return;
+ document.querySelectorAll('#plans tr[data-row-plan]').forEach(tr=>{const p=REG[tr.dataset.rowPlan];if(!p)return;const td=[...tr.cells].find(c=>c.textContent.trim()===(p.net||'').trim());if(td)td.innerHTML=netBtn(S.dest)});
+ document.querySelectorAll('#plans .country-tile-operator b').forEach(b=>{b.innerHTML=netBtn(S.dest)})}
+const _rcp=renderCountryPackages;renderCountryPackages=function(){const r=_rcp.apply(this,arguments);try{regionOps()}catch(e){console.warn(e)}return r};
+
+/* ---- eSIM credentials (demo values, stable per eSIM) ---- */
+function hnum(str,seed,len){let h=2166136261^seed,out='';for(let k=0;out.length<len;k++){for(let i=0;i<str.length;i++){h^=str.charCodeAt(i)+k;h=Math.imul(h,16777619)}out+=String((h>>>0)%1000000).padStart(6,'0')}return out.slice(0,len)}
+window.ghEsimCreds=e=>{const id=String(e.id||e.lpa||'');return {iccid:e.iccid||('8991'+hnum(id,1,15)),pin:e.pin||hnum(id,2,4),puk:e.puk||hnum(id,3,8)}};
+/* ---- numeric order numbers: convert older LP-XXXXXX references once ---- */
+function migrateRefs(){if(!S.user)return;try{const k=WK(),raw=localStorage.getItem(k);if(!raw||!/LP-[A-Z0-9]{6}/.test(raw))return;const map={};const num=r=>map[r]||(map[r]=String(1000000000+parseInt(hnum(r,7,9),10)));let out=raw.replace(/LP-[A-Z0-9]{6}/g,num);localStorage.setItem(k,out);Object.keys(localStorage).filter(x=>/^(gh_activity_|gh_notif_|lp_tickets_)/.test(x)).forEach(x=>{const v=localStorage.getItem(x);if(v&&/LP-[A-Z0-9]{6}/.test(v))localStorage.setItem(x,v.replace(/LP-[A-Z0-9]{6}/g,num))})}catch(e){}}
+/* clicking an order row opens its details */
+document.addEventListener('click',e=>{const row=e.target.closest('#main .acc .arow');if(!row||e.target.closest('button,a,input,label,select'))return;const b=row.querySelector('[data-od]');if(b)b.click()});
+/* ---- Account pages ---- */
+function sidebar(){const pm=document.querySelector('.profile-dropdown [data-act="acct"][data-id="profile"]');if(pm&&!pm.dataset.cl){pm.dataset.cl='profile';pm.innerHTML='<span>♙</span>Profile'}const nav=$q('.side-nav');if(!nav)return;
+ nav.querySelectorAll('[data-act="projection-open"]').forEach(b=>b.remove());
+ nav.querySelectorAll('[data-act="acct"][data-id="esims"]').forEach(b=>b.remove());
+ const o=nav.querySelector('[data-act="acct"][data-id="profile"]:not([data-cl])');
+ const acc=S.view==='account';
+ if(o){o.dataset.cl='orders';o.querySelector('span:not(.side-icon)').textContent='My orders';o.classList.toggle('active',acc&&((S.atab==='profile'&&S.pmode!=='profile')||S.atab==='esims'));
+}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="acct"]');if(!b)return;if(b.dataset.cl==='profile')S.pmode='profile';else if(b.dataset.id==='profile')S.pmode='orders';else if(b.dataset.id==='esims'){S.pmode='orders'}},true);
+const TABS=()=>`<div class="cl-tabs" role="tablist" aria-label="My orders"><button type="button" role="tab" data-act="acct" data-id="profile" aria-selected="${S.atab==='profile'}">Orders</button><button type="button" role="tab" data-act="acct" data-id="esims" aria-selected="${S.atab==='esims'}">My eSIMs</button></div>`;
+function hidePanels(keepProfile){document.querySelectorAll('#main .acc>*').forEach(p=>{if(p.classList.contains('cl-tabs'))return;const h=p.querySelector(':scope>h2');const t=h?h.textContent.trim():'';const prof=/^(Your details|Low balance alert|Profile|Alerts)$/.test(t)||p.id==='pd-panel'||p.id==='lb-panel'||p.matches('.pd-panel,.lb-panel');const hide=keepProfile?!prof:prof;if(hide!==p.classList.contains('cl-hide'))p.classList.toggle('cl-hide',hide)})}
+function accountPage(){if(S.view!=='account')return;
+ if(S.atab==='projection'){S.atab='dashboard';renderMain();return}
+ const h1=$q('#main .wrap>h1');
+ if(S.atab==='dashboard'){document.querySelectorAll('#main .dash-feature-row,#main .dash-service-shortcuts').forEach(x=>x.remove());const q=$q('#main .dash-quick-head');const qp=q&&q.closest('.panel');if(qp){qp.closest('.dash-main-grid')?.classList.add('cl-one');qp.remove()}return}
+ if(S.atab==='profile'&&S.pmode==='profile'){if(h1)h1.textContent='Profile';hidePanels(true);return}
+ if(S.atab==='profile'||S.atab==='esims'){if(h1){h1.textContent='My orders';if(!$q('#main .cl-tabs'))h1.insertAdjacentHTML('afterend',TABS())}document.querySelector('#main .acc')?.classList.toggle('cl-orders',S.atab==='profile');if(S.atab==='profile'){hidePanels(false);const seen=new Set();document.querySelectorAll('#main .acc .arow').forEach(a=>{const c=a.querySelector('[data-pick="orders"]');if(!c)return;if(seen.has(c.value)){a.classList.add('cl-hide');c.removeAttribute('data-pick')}else seen.add(c.value)})}}
+}
+/* some panels are added a moment later by other modules */
+let mo=0;new MutationObserver(()=>{if(mo)return;mo=requestAnimationFrame(()=>{mo=0;if(S.view==='account'&&S.atab==='profile')hidePanels(S.pmode==='profile')})}).observe(document.body,{childList:true,subtree:true});
+const _rh=renderHeader;renderHeader=function(){const r=_rh.apply(this,arguments);try{sidebar()}catch(e){}return r};
+const _rm=renderMain;renderMain=function(){migrateRefs();const red=S.view==='account'&&S.atab==='projection';if(red)S.atab='dashboard';const r=_rm.apply(this,arguments);if(red)try{renderHeader()}catch(e){}try{sidebar();accountPage()}catch(e){console.warn(e)}return r};
+try{sidebar();accountPage()}catch(e){}
 })();
 </script>
 </body></html>
